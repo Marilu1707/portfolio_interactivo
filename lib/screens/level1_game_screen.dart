@@ -459,10 +459,6 @@ class _Level1GameScreenState extends State<Level1GameScreen>
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final canProceed = appState.level1Cleared;
-    final remainingOrders = (_maxOrders - _orderCount).clamp(0, _maxOrders);
-    final String lockedMessage = remainingOrders > 0
-        ? 'Jugá ${remainingOrders == 1 ? '1 pedido más' : '$remainingOrders pedidos más'} para desbloquear el Inventario. Mientras tanto, revisá el resumen en la EDA.'
-        : 'Completá las $_maxOrders órdenes para habilitar el Inventario.';
     final orderDisplay = _orderCount + (currentOrder != null ? 1 : 0);
     final timeDisplay =
         '${(_secondsLeft ~/ 60).toString().padLeft(2, '0')}:${(_secondsLeft % 60).toString().padLeft(2, '0')}';
@@ -568,8 +564,8 @@ class _Level1GameScreenState extends State<Level1GameScreen>
                                   const SizedBox(height: 32),
                                 const SizedBox(height: 16),
                                 Container(
-                                  width: 180,
-                                  height: 180,
+                                  width: 140,
+                                  height: 140,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFFFF0B8),
                                     shape: BoxShape.circle,
@@ -583,7 +579,7 @@ class _Level1GameScreenState extends State<Level1GameScreen>
                                     ],
                                   ),
                                   alignment: Alignment.center,
-                                  child: const RatonAnimado(outfit: Outfit.chef, alto: 124),
+                                  child: const RatonAnimado(outfit: Outfit.chef, alto: 104),
                                 ),
                                 const SizedBox(height: 12),
                                 if (feedback != null)
@@ -635,7 +631,8 @@ class _Level1GameScreenState extends State<Level1GameScreen>
                 ),
               ),
       ),
-      bottomNavigationBar: SafeArea(
+      // Durante la partida no se muestra nada abajo, para no tapar los quesos.
+      bottomNavigationBar: !canProceed ? null : SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -646,43 +643,16 @@ class _Level1GameScreenState extends State<Level1GameScreen>
               child: FilledButton.icon(
                 onPressed: () {
                   context.read<AppState>().setLevelCompleted(1);
-                  if (canProceed) {
-                    Navigator.pushNamed(context, '/level3');
-                  } else {
-                    Navigator.pushNamed(context, '/level2');
-                  }
+                  Navigator.pushNamed(context, '/level3');
                 },
-                icon: Icon(
-                  canProceed
-                      ? Icons.inventory_2_outlined
-                      : Icons.assessment_outlined,
-                ),
-                label: Text(canProceed ? 'Ir a Inventario' : 'Ir al resumen'),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Ir a Inventario'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: canProceed
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest
-                          .withValues(alpha: 0.8),
-                  foregroundColor: canProceed
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.65),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 ),
               ),
             ),
-            if (!canProceed) ...[
-              const SizedBox(height: 8),
-              Text(
-                lockedMessage,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-                softWrap: true,
-              ),
-            ],
           ],
         ),
       ),
