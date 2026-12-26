@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
 import '../utils/kawaii_toast.dart';
+import 'raton_animado.dart';
 
 class InventoryMouseItem {
   final String name;
@@ -37,7 +38,6 @@ class _InventoryMouseState extends State<InventoryMouse>
       TweenSequenceItem(tween: Tween(begin: 0.07, end: -0.07), weight: 1),
     ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      precacheImage(const AssetImage('assets/img/inventario_mouse.png'), context);
       _updateAnim();
     });
   }
@@ -100,7 +100,7 @@ class _InventoryMouseState extends State<InventoryMouse>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/img/inventario_mouse.png', height: 56),
+              const RatonAnimado(outfit: Outfit.gorra, alto: 64, interactivo: false),
               const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

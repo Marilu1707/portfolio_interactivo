@@ -1,7 +1,8 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -14,11 +15,20 @@ import 'screens/level3_inventory_screen.dart';
 import 'screens/level4_mlprediction_screen.dart';
 import 'screens/level5_abtest_screen.dart';
 import 'services/data_service.dart';
+import 'data/recorrido.dart';
+import 'screens/cursos/digitos_screen.dart';
+import 'screens/cursos/mercado_screen.dart';
+import 'screens/cursos/resenas_screen.dart';
 import 'state/ab_result_state.dart';
 import 'state/app_state.dart';
 import 'state/orders_state.dart';
 import 'state/player_state.dart';
 import 'theme/kawaii_theme.dart';
+import 'widgets/barra_recorrido.dart';
+import 'widgets/raton_animado.dart';
+
+/// Dirección con la que se abrió la página, antes de que la pantalla de carga la cambie.
+String _rutaPedida = '/';
 
 void main() {
   // Asegura que el motor de Flutter esté listo antes de usar canales nativos.
@@ -34,6 +44,7 @@ void main() {
   if (kIsWeb) {
     // Usa rutas limpias sin hash cuando se ejecuta en navegador.
     setUrlStrategy(PathUrlStrategy());
+    _rutaPedida = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
   }
   runApp(const MyApp());
 }
@@ -59,6 +70,14 @@ class _MyAppState extends State<MyApp> {
     // Configura el locale por defecto para formatos y fechas.
     Intl.defaultLocale = 'es_AR';
     final seed = await DataService.loadInventory();
+
+    await RatonAnimado.precargar();
+
+    // Espera la tipografía (hasta 3 s) para que los textos no se acomoden dos veces.
+    for (final peso in const [FontWeight.w400, FontWeight.w600, FontWeight.w700, FontWeight.w800, FontWeight.w900]) {
+      GoogleFonts.notoSans(fontWeight: peso);
+    }
+    await GoogleFonts.pendingFonts().timeout(const Duration(seconds: 3), onTimeout: () => const []).catchError((_) => const <void>[]);
 
     // Estados compartidos que se inyectarán con Provider.
     final appState = AppState()..initInventory(seed);
@@ -187,7 +206,8 @@ class MariluApp extends StatelessWidget {
       // Evita el efecto glow de scroll en web/desktop.
       scrollBehavior: const _NoGlowScrollBehavior(),
       theme: KawaiiTheme.materialTheme(),
-      initialRoute: '/welcome',
+      // Un link directo a una parada abre esa parada; el resto entra por la bienvenida.
+      initialRoute: kRecorrido.any((p) => p.ruta == _rutaPedida) ? _rutaPedida : '/welcome',
       onGenerateRoute: (settings) {
         Widget page;
         switch (settings.name) {
@@ -215,8 +235,21 @@ class MariluApp extends StatelessWidget {
           case '/dashboard':
             page = const DashboardScreen();
             break;
+          case '/mercado':
+            page = const MercadoScreen();
+            break;
+          case '/resenas':
+            page = const ResenasScreen();
+            break;
+          case '/digitos':
+            page = const DigitosScreen();
+            break;
           default:
             page = const HomeScreen();
+        }
+        final ruta = settings.name;
+        if (kRecorrido.any((p) => p.ruta == ruta)) {
+          page = ConRecorrido(ruta: ruta!, child: page);
         }
         return PageRouteBuilder(
           settings: settings,

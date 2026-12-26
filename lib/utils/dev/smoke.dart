@@ -11,7 +11,7 @@ class Smoke {
   }
 
   static Future<void> _assets() async {
-    const assetPath = 'assets/img/raton_menu.png';
+    const assetPath = 'assets/img/mouse_kawaii.png';
     try {
       final bytes = await rootBundle.load(assetPath);
       dev.log('SMOKE assets: $assetPath bytes=${bytes.lengthInBytes}', name: 'smoke');

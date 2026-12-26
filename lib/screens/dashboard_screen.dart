@@ -12,6 +12,7 @@ import '../widgets/ab_result_card.dart';
 import '../widgets/kawaii_card.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 
 const _kCheeseLabels = <String>['Mozzarella', 'Cheddar', 'Provolone', 'Gouda', 'Brie', 'Parmesano'];
 
@@ -56,7 +57,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           IconButton(
             tooltip: 'Ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
@@ -109,12 +110,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ],
                           ),
                           const SizedBox(width: 12),
-                          Image.asset(
-                            'assets/img/ab_mouse.png',
-                            width: 56,
-                            height: 56,
-                            fit: BoxFit.contain,
-                          ),
+                          const RatonAnimado(outfit: Outfit.galera, alto: 64),
                         ],
                       ),
                     ),

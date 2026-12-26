@@ -16,6 +16,16 @@ La IA fue compañera de trabajo durante el desarrollo — para explorar ideas, e
 
 ---
 
+## Cómo se recorre
+
+Un ratoncito animado recibe a la persona, explica qué hace la página y qué datos guarda, y la guía por **nueve paradas**. Cada parada visitada suma un quesito y le regala un outfit.
+
+- **Paradas 1 a 6:** trabajan con los datos que genera la propia partida.
+- **Paradas 7 a 9:** trabajan con datos reales, de los proyectos de Data Science II y III.
+- **Privacidad:** el nombre, los puntos, los pedidos y las paradas visitadas quedan en el navegador. La home los muestra y permite borrarlos.
+
+---
+
 ## Funcionalidades
 
 | Sección | Descripción |
@@ -26,6 +36,9 @@ La IA fue compañera de trabajo durante el desarrollo — para explorar ideas, e
 | 🤖 **Predicción ML** | Regresión logística online (SGD + L2) — aprende en vivo y explica cada predicción con pesos reales |
 | 🧪 **A/B Testing** | Z-test de dos proporciones con CI, Cohen's h, veredicto visual e interpretación contextual |
 | 📋 **Dashboard** | KPIs, métricas ML, insights automáticos con evaluación de accuracy |
+| 📈 **Mercado del queso** | Producción real de quesos (INDEC) y pronóstico con su margen de error |
+| 💬 **Voz del cliente** | Clasificador de reseñas en vivo (TF-IDF + regresión logística) y polaridad por aspecto |
+| ✍️ **Lector de lotes** | Red neuronal que lee el número que dibujás, entrenada con MNIST |
 
 ---
 
@@ -38,7 +51,7 @@ La home suma tres secciones con lo que vengo estudiando:
   - [Diplomatura · entregas](https://github.com/Marilu1707/diplomatura-entregas): todas las entregas de la diplomatura, materia por materia.
 - **Diplomatura en Data Science (Coderhouse):** un proyecto por curso, cada uno con link a su entrega.
   - Análisis y BI: Data Analytics, Excel, SQL, Power BI, Tableau y Looker Studio.
-  - Data Science: Data Science I y II.
+  - Data Science: Data Science I, II y III, y Python.
   - IA: IA Generación de Prompts e Inteligencia Artificial.
   - Gestión y comunicación: Metodologías Ágiles, Cultura Digital y Oratoria.
 - **Facultad:** materias de Ingeniería en Inteligencia Artificial (UP) y de programación.
@@ -56,6 +69,8 @@ La home suma tres secciones con lo que vengo estudiando:
 | **Explainabilidad** | Contribuciones reales w[i]*x[i] por feature — no hardcoded |
 | **Estadísticas Descriptivas** | Media, mediana, desviación estándar, coeficiente de variación |
 | **A/B Testing** | Z-test dos proporciones, p-value, intervalos de confianza, Cohen's h |
+| **NLP en el navegador** | TF-IDF + regresión logística entrenados en scikit-learn y ejecutados en Dart, con las palabras que más pesaron |
+| **Deep Learning en el navegador** | Red densa 784-128-64-10 entrenada en Keras, con pesos en 8 bits (97,4% en test) |
 | **Visualización** | fl_chart (barras, donuts), semáforos de stock, badges de métricas |
 
 ---
@@ -106,6 +121,9 @@ flutter build web --release
 | `/level4` | Predicción ML |
 | `/level5` | A/B Testing |
 | `/dashboard` | Dashboard Ejecutivo |
+| `/mercado` | Mercado del queso (Data Science II) |
+| `/resenas` | Voz del cliente (Data Science III) |
+| `/digitos` | Lector de lotes (Data Science III) |
 
 ---
 

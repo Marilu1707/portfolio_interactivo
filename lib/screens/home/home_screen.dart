@@ -4,12 +4,11 @@ import 'package:flutter_portfolio/utils/download_cv.dart';
 import 'package:flutter_portfolio/state/player_state.dart';
 import 'package:provider/provider.dart';
 
-/// Home: hero + CTA “Jugar ahora”, secciones de Juego (arriba),
-/// Datos del juego (abajo), Sobre mí y Contacto.
-/// - Sin “nivel …” en los títulos (solo nombres).
-/// - Sin “panel mindful”.
-/// - Sin bloque “Yo / …” viejo.
-/// - Cards con emoji de queso 🧀 (sin assets binarios).
+import 'guia_raton.dart';
+import 'recorrido_section.dart';
+
+/// Home: el ratoncito explica la página, sigue el recorrido interactivo
+/// y después el perfil de Marilu, sus proyectos y cursos.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -29,31 +28,81 @@ class HomeScreen extends StatelessWidget {
 
   /// Cursos de la diplomatura en Data Science (Coderhouse) con el proyecto de cada uno.
   static final List<_Curso> _cursos = [
-    _Curso('Data Science II', 'Pronóstico de la producción de quesos con APIs públicas, ML y SHAP',
-        'Python · scikit-learn · XGBoost · SHAP', nidoDsUrl),
-    _Curso('Data Science I', 'Respuesta a campañas de marketing de 2.240 clientes: EDA y modelado',
-        'Python · pandas · scikit-learn', _entrega('data-science-i')),
-    _Curso('Data Analytics', 'Oferta de autos usados de La Feria del Automóvil',
-        'Excel · draw.io · Power BI', _entrega('data-analytics')),
-    _Curso('SQL', 'Base de datos del inventario de vehículos con vistas, funciones, SP y triggers',
-        'MySQL 8 · esquema estrella', _entrega('sql')),
-    _Curso('Power BI', 'Dashboard de inventario y precios', 'Power BI · DAX · Power Query',
-        _entrega('power-bi')),
+    _Curso(
+      'Data Science III',
+      'Qué dicen los clientes de la pizza y el queso: 6.379 reseñas y una red neuronal',
+      'spaCy · TF-IDF · RoBERTuito · Keras',
+      _entrega('data-science-iii'),
+    ),
+    _Curso(
+      'Data Science II',
+      'Pronóstico de la producción de quesos con APIs públicas, ML y SHAP',
+      'Python · scikit-learn · XGBoost · SHAP',
+      nidoDsUrl,
+    ),
+    _Curso(
+      'Data Science I',
+      'Respuesta a campañas de marketing de 2.240 clientes: EDA y modelado',
+      'Python · pandas · scikit-learn',
+      _entrega('data-science-i'),
+    ),
+    _Curso(
+      'Python',
+      'Nido Mozzarella: app web con blog, inventario y pedidos',
+      'Python · Django',
+      'https://github.com/Marilu1707/playground_massironi',
+    ),
+    _Curso(
+      'Data Analytics',
+      'Oferta de autos usados de La Feria del Automóvil',
+      'Excel · draw.io · Power BI',
+      _entrega('data-analytics'),
+    ),
+    _Curso(
+      'SQL',
+      'Base de datos del inventario de vehículos con vistas, funciones, SP y triggers',
+      'MySQL 8 · esquema estrella',
+      _entrega('sql'),
+    ),
+    _Curso('Power BI', 'Dashboard de inventario y precios', 'Power BI · DAX · Power Query', _entrega('power-bi')),
     _Curso('Tableau', 'Visualización de autos, vendedores y ventas', 'Tableau', _entrega('tableau')),
-    _Curso('Looker Studio', 'Performance comercial digital del sitio de la feria',
-        'Looker Studio · Google Analytics 4', _entrega('looker-studio')),
-    _Curso('Excel', 'Dashboard interactivo de publicaciones de autos', 'Excel · Power Query',
-        _entrega('excel')),
-    _Curso('IA: Generación de Prompts', 'Generación inteligente de leads para la feria',
-        'Prompt engineering · Jupyter', _entrega('generacion-de-prompts')),
-    _Curso('Inteligencia Artificial', 'Pipeline de contenido con IA generativa: texto, imagen, audio y video',
-        'IA generativa', _entrega('inteligencia-artificial')),
-    _Curso('Metodologías Ágiles', 'Plataforma de captación de leads gestionada con Scrum', 'Scrum',
-        _entrega('metodologias-agiles')),
-    _Curso('Cultura Digital', 'Feria Auto Leads: idea de negocio digital', 'Estrategia digital',
-        _entrega('cultura-digital')),
-    _Curso('Oratoria', 'Discurso argumentativo con estructura Minto/SCQR y protocolo de regulación',
-        'Canva · storytelling', 'https://canva.link/klc03cz9of7dmj3'),
+    _Curso(
+      'Looker Studio',
+      'Performance comercial digital del sitio de la feria',
+      'Looker Studio · Google Analytics 4',
+      _entrega('looker-studio'),
+    ),
+    _Curso('Excel', 'Dashboard interactivo de publicaciones de autos', 'Excel · Power Query', _entrega('excel')),
+    _Curso(
+      'IA: Generación de Prompts',
+      'Generación inteligente de leads para la feria',
+      'Prompt engineering · Jupyter',
+      _entrega('generacion-de-prompts'),
+    ),
+    _Curso(
+      'Inteligencia Artificial',
+      'Pipeline de contenido con IA generativa: texto, imagen, audio y video',
+      'IA generativa',
+      _entrega('inteligencia-artificial'),
+    ),
+    _Curso(
+      'Metodologías Ágiles',
+      'Plataforma de captación de leads gestionada con Scrum',
+      'Scrum',
+      _entrega('metodologias-agiles'),
+    ),
+    _Curso(
+      'Cultura Digital',
+      'Feria Auto Leads: idea de negocio digital',
+      'Estrategia digital',
+      _entrega('cultura-digital'),
+    ),
+    _Curso(
+      'Oratoria',
+      'Discurso argumentativo con estructura Minto/SCQR y protocolo de regulación',
+      'Canva · storytelling',
+      'https://canva.link/klc03cz9of7dmj3',
+    ),
   ];
 
   static Future<void> _open(String url) async {
@@ -112,6 +161,8 @@ class HomeScreen extends StatelessWidget {
                     'MySQL (vistas, SP, triggers)',
                     'XGBoost, LightGBM y SHAP',
                     'Validación cruzada temporal',
+                    'NLP (spaCy, TF-IDF, transformers)',
+                    'Deep Learning (Keras)',
                     'Prompt Engineering',
                     'Linux y bash',
                     'Lenguaje C',
@@ -149,10 +200,7 @@ class HomeScreen extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            cards[i],
-            if (i != cards.length - 1) const SizedBox(height: 16),
-          ],
+          for (var i = 0; i < cards.length; i++) ...[cards[i], if (i != cards.length - 1) const SizedBox(height: 16)],
         ],
       );
     }
@@ -166,7 +214,7 @@ class HomeScreen extends StatelessWidget {
       ],
     );
   }
-    
+
   @override
   Widget build(BuildContext context) {
     final player = context.watch<PlayerState>();
@@ -175,9 +223,12 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: player.hasPlayer
-            ? Text('Hola, ${player.playerName}',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: onAccent, fontSize: 18))
+            ? Text(
+                'Hola, ${player.playerName}',
+                style: const TextStyle(fontWeight: FontWeight.w700, color: onAccent, fontSize: 18),
+              )
             : const Text('María Luján Massironi — Data Science'),
         actions: [
           if (player.hasPlayer)
@@ -196,167 +247,107 @@ class HomeScreen extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, cons) {
             final isMobile = cons.maxWidth < 720;
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeroSection(context, isMobile),
-                      const SizedBox(height: 16),
+            return Align(
+              alignment: Alignment.topCenter,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeroSection(context, isMobile),
+                        const SizedBox(height: 28),
+                        const RecorridoSection(),
+                        const SizedBox(height: 28),
+                        const SizedBox(
+                          width: double.infinity,
+                          child: _HomeCard(child: LoQueSeDeVos()),
+                        ),
+                        const SizedBox(height: 28),
 
-                      // Sobre mí + Skills + Educación
-                      _buildAboutSection(isMobile),
-                      const SizedBox(height: 24),
+                        // La persona detrás del ratoncito
+                        _buildAboutSection(isMobile),
+                        const SizedBox(height: 24),
 
-                      // Proyectos destacados (repos)
-                      const _H3('Proyectos'),
-                      const SizedBox(height: 10),
-                      _CardsSection(
-                        isMobile: isMobile,
-                        children: [
-                          _LevelCard(
-                            icon: Icons.insights_rounded,
-                            title: 'Nido Mozzarella · ML',
-                            subtitle: 'Pronóstico de producción de quesos: ensamble con 17% menos error que la base',
-                            onTap: () => _open(nidoDsUrl),
-                          ),
-                          _LevelCard(
-                            icon: Icons.storage_rounded,
-                            title: 'Feria del Automóvil · SQL',
-                            subtitle: 'Base MySQL en estrella con vistas, funciones, SP y triggers',
-                            onTap: () => _open(_entrega('sql')),
-                          ),
-                          _LevelCard(
-                            icon: Icons.dashboard_customize_rounded,
-                            title: 'Feria del Automóvil · BI',
-                            subtitle: 'Dashboards en Power BI, Tableau y Looker Studio',
-                            onTap: () => _open(_entrega('data-analytics')),
-                          ),
-                          _LevelCard(
-                            icon: Icons.folder_open_rounded,
-                            title: 'Todas las entregas',
-                            subtitle: 'Repositorio con las entregas de la diplomatura, materia por materia',
-                            onTap: () => _open(entregasUrl),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Diplomatura: un curso por fila
-                      _buildDiplomaturaSection(isMobile),
-                      const SizedBox(height: 24),
-
-                      // Materias de la facultad
-                      _buildFacultadSection(isMobile),
-                      const SizedBox(height: 24),
-
-                      // Sección Jugar (Nido Mozzarella, Inventario)
-                      const _H3('🕹️ Jugar'),
-                      const SizedBox(height: 10),
-                      _CardsSection(
-                        isMobile: isMobile,
-                        children: [
-                          _LevelCard.emoji(
-                            emoji: '🧀',
-                            title: 'Nido Mozzarella',
-                            subtitle: 'Atendé pedidos y sumá puntos',
-                            onTap: () => Navigator.pushNamed(context, '/level1'),
-                          ),
-                          _LevelCard.emoji(
-                            emoji: '📦',
-                            title: 'Inventario',
-                            subtitle: 'Gestioná y reponé quesos',
-                            onTap: () => Navigator.pushNamed(context, '/level3'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Sección Datos del juego (EDA, ML, Dashboard)
-                      const _H3('📊 Datos del juego'),
-                      const SizedBox(height: 10),
-                      _CardsSection(
-                        isMobile: isMobile,
-                        children: [
-                          _LevelCard(
-                            icon: Icons.bar_chart_rounded,
-                            title: 'EDA interactiva',
-                            subtitle: 'Stats descriptivas, distribución y tendencias',
-                            onTap: () => Navigator.pushNamed(context, '/level2'),
-                          ),
-                          _LevelCard(
-                            icon: Icons.auto_graph,
-                            title: 'Predicción ML',
-                            subtitle: 'Logistic Regression online (SGD + L2)',
-                            onTap: () => Navigator.pushNamed(context, '/level4'),
-                          ),
-                          _LevelCard(
-                            icon: Icons.space_dashboard_rounded,
-                            title: 'Dashboard',
-                            subtitle: 'KPIs, insights automáticos y métricas ML',
-                            onTap: () => Navigator.pushNamed(context, '/dashboard'),
-                          ),
-                          _LevelCard(
-                            icon: Icons.compare_arrows_rounded,
-                            title: 'A/B Test',
-                            subtitle: "Z-test, p-value, CI y Cohen's h",
-                            onTap: () => Navigator.pushNamed(context, '/level5'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Contacto
-                      _HomeCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        const _H3('Proyectos'),
+                        const SizedBox(height: 10),
+                        Grilla(
+                          anchoMinimo: 240,
                           children: [
-                            const _H3('Contacto'),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                _contactBtn(Icons.business_rounded, 'LinkedIn', () => _open(linkedinUrl)),
-                                _contactBtn(Icons.code_rounded, 'GitHub', () => _open(githubUrl)),
-                                _contactBtn(
-                                  Icons.picture_as_pdf_rounded,
-                                  'Descargar CV',
-                                  () async {
-                                    final ok = await descargarCV();
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(ok ? 'Abriendo CV…' : 'No se logró abrir el CV.'),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
+                            _LevelCard(
+                              icon: Icons.insights_rounded,
+                              title: 'Nido Mozzarella · ML',
+                              subtitle: 'Pronóstico de producción de quesos: ensamble con 17% menos error que la base',
+                              onTap: () => _open(nidoDsUrl),
+                            ),
+                            _LevelCard(
+                              icon: Icons.reviews_rounded,
+                              title: 'Nido Mozzarella · NLP',
+                              subtitle: 'Clasificador de reseñas que detecta el 81% de las críticas',
+                              onTap: () => _open(_entrega('data-science-iii')),
+                            ),
+                            _LevelCard(
+                              icon: Icons.storage_rounded,
+                              title: 'Feria del Automóvil · SQL',
+                              subtitle: 'Base MySQL en estrella con vistas, funciones, SP y triggers',
+                              onTap: () => _open(_entrega('sql')),
+                            ),
+                            _LevelCard(
+                              icon: Icons.dashboard_customize_rounded,
+                              title: 'Feria del Automóvil · BI',
+                              subtitle: 'Dashboards en Power BI, Tableau y Looker Studio',
+                              onTap: () => _open(_entrega('data-analytics')),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Footer
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFE7A6),
-                          borderRadius: BorderRadius.circular(14),
+                        const SizedBox(height: 24),
+
+                        // Diplomatura: un curso por fila
+                        _DiplomaturaCard(cursos: _cursos, isMobile: isMobile, abrir: _open),
+                        const SizedBox(height: 24),
+
+                        // Materias de la facultad
+                        _buildFacultadSection(isMobile),
+                        const SizedBox(height: 24),
+
+                        // Contacto
+                        _HomeCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _H3('Contacto'),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  _contactBtn(Icons.business_rounded, 'LinkedIn', () => _open(linkedinUrl)),
+                                  _contactBtn(Icons.code_rounded, 'GitHub', () => _open(githubUrl)),
+                                  _contactBtn(Icons.picture_as_pdf_rounded, 'Descargar CV', () => _abrirCV(context)),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        alignment: Alignment.center,
-                        child: const Text(
-                          '© 2026 María Luján Massironi — Data Analytics & AI',
-                          style: TextStyle(color: onAccent, fontSize: 13),
+                        const SizedBox(height: 16),
+                        // Footer
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFE7A6),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            '© 2026 María Luján Massironi — Data Analytics & AI',
+                            style: TextStyle(color: onAccent, fontSize: 13),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
+                        const SizedBox(height: 8),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -369,24 +360,6 @@ class HomeScreen extends StatelessWidget {
 
   // ---------- Secciones helpers ----------
 
-  Widget _buildDiplomaturaSection(bool isMobile) {
-    return _HomeCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _H3('Diplomatura en Data Science · Coderhouse'),
-          const SizedBox(height: 4),
-          const Text('Un proyecto por curso. Tocá cualquiera para ver la entrega.'),
-          const SizedBox(height: 12),
-          for (var i = 0; i < _cursos.length; i++) ...[
-            _CursoRow(curso: _cursos[i], isMobile: isMobile, onTap: () => _open(_cursos[i].url)),
-            if (i != _cursos.length - 1) const Divider(height: 1),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildFacultadSection(bool isMobile) {
     return _buildResponsiveCardsRow(
       isMobile: isMobile,
@@ -397,10 +370,14 @@ class HomeScreen extends StatelessWidget {
             children: [
               _H3('UP · Ingeniería en Inteligencia Artificial'),
               SizedBox(height: 8),
-              _Materia('Sistemas Digitales I',
-                  'Sistemas de numeración, complemento a 2, IEEE 754, álgebra de Boole, Karnaugh, decodificadores y multiplexores'),
-              _Materia('Computación Aplicada',
-                  'GNU/Linux, shell y bash, jerarquía de directorios, permisos, usuarios, procesos y redes'),
+              _Materia(
+                'Sistemas Digitales I',
+                'Sistemas de numeración, complemento a 2, IEEE 754, álgebra de Boole, Karnaugh, decodificadores y multiplexores',
+              ),
+              _Materia(
+                'Computación Aplicada',
+                'GNU/Linux, shell y bash, jerarquía de directorios, permisos, usuarios, procesos y redes',
+              ),
             ],
           ),
         ),
@@ -410,8 +387,10 @@ class HomeScreen extends StatelessWidget {
             children: [
               _H3('También en la facu'),
               SizedBox(height: 8),
-              _Materia('Estructura y Algoritmos',
-                  'Programación en C: listas simplemente enlazadas, memoria dinámica, funciones con parámetros, inserción y eliminación de nodos'),
+              _Materia(
+                'Estructura y Algoritmos',
+                'Programación en C: listas simplemente enlazadas, memoria dinámica, funciones con parámetros, inserción y eliminación de nodos',
+              ),
             ],
           ),
         ),
@@ -420,65 +399,52 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildHeroSection(BuildContext context, bool isMobile) {
-    final left = Expanded(
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(24)),
+      padding: EdgeInsets.all(isMobile ? 18 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Hola, soy María Luján Massironi',
-              style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: onAccent)),
+          Text(
+            'Hola, soy María Luján Massironi',
+            style: TextStyle(fontSize: isMobile ? 30 : 40, height: 1.15, fontWeight: FontWeight.w900, color: onAccent),
+          ),
           const SizedBox(height: 8),
-          const Text('Data Analytics · IA · Desarrollo Full-Stack',
-              style: TextStyle(fontSize: 18, color: onAccent)),
-          const SizedBox(height: 8),
-          const Text('Explorá mi portfolio interactivo de Data Science.',
-              style: TextStyle(color: onAccent)),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.pushNamed(context, '/level1'),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFFD76B),
-              foregroundColor: onAccent,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            child: const Text('Explorar Portfolio', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          const Text('Data Analytics · IA · Desarrollo Full-Stack', style: TextStyle(fontSize: 18, color: onAccent)),
+          const SizedBox(height: 16),
+          GuiaRaton(angosto: isMobile),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton.icon(
+                onPressed: () => Navigator.pushNamed(context, '/level1'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: onAccent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Jugar un minuto', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              ),
+              _contactBtn(Icons.picture_as_pdf_rounded, 'Descargar CV', () => _abrirCV(context)),
+            ],
           ),
         ],
       ),
     );
-
-    final mouseCircle = Container(
-      width: 160,
-      height: 160,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF2CC),
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 4))],
-      ),
-      alignment: Alignment.center,
-      child: Image.asset(
-        'assets/img/raton_menu.png',
-        width: 110,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => const Icon(
-          Icons.image_not_supported_outlined,
-          size: 56,
-          color: onAccent,
-        ),
-      ),
-    );
-
-    final children = isMobile
-        ? <Widget>[left, const SizedBox(height: 16), Center(child: mouseCircle)]
-        : <Widget>[left, const SizedBox(width: 24), mouseCircle];
-
-    return Container(
-      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(20)),
-      padding: const EdgeInsets.all(22),
-      child: Flex(direction: isMobile ? Axis.vertical : Axis.horizontal, crossAxisAlignment: CrossAxisAlignment.center, children: children),
-    );
   }
 
+  static Future<void> _abrirCV(BuildContext context) async {
+    final ok = await descargarCV();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? 'Abriendo CV…' : 'No se logró abrir el CV.'), behavior: SnackBarBehavior.floating),
+    );
+  }
 
   // Botón de contacto
   static Widget _contactBtn(IconData icon, String label, VoidCallback onTap) {
@@ -515,8 +481,10 @@ class _CursoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const nombreStyle = TextStyle(fontWeight: FontWeight.w800, color: HomeScreen.onAccent);
-    final herramientas = Text(curso.herramientas,
-        style: TextStyle(fontSize: 12, color: HomeScreen.onAccent.withValues(alpha: 0.75)));
+    final herramientas = Text(
+      curso.herramientas,
+      style: TextStyle(fontSize: 12, color: HomeScreen.onAccent.withValues(alpha: 0.75)),
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -560,7 +528,10 @@ class _Materia extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(nombre, style: const TextStyle(fontWeight: FontWeight.w800, color: HomeScreen.onAccent)),
+          Text(
+            nombre,
+            style: const TextStyle(fontWeight: FontWeight.w800, color: HomeScreen.onAccent),
+          ),
           const SizedBox(height: 2),
           Text(temas),
         ],
@@ -587,25 +558,49 @@ class _HomeCard extends StatelessWidget {
   }
 }
 
-class _CardsSection extends StatelessWidget {
-  final List<Widget> children;
+/// Los cursos de la diplomatura: muestra los primeros y despliega el resto.
+class _DiplomaturaCard extends StatefulWidget {
+  final List<_Curso> cursos;
   final bool isMobile;
-  const _CardsSection({required this.children, required this.isMobile});
+  final ValueChanged<String> abrir;
+  const _DiplomaturaCard({required this.cursos, required this.isMobile, required this.abrir});
+
+  @override
+  State<_DiplomaturaCard> createState() => _DiplomaturaCardState();
+}
+
+class _DiplomaturaCardState extends State<_DiplomaturaCard> {
+  bool _todos = false;
 
   @override
   Widget build(BuildContext context) {
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1) const SizedBox(height: 12),
+    final lista = _todos ? widget.cursos : widget.cursos.take(5).toList();
+    return _HomeCard(
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 250),
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _H3('Diplomatura en Data Science · Coderhouse'),
+            const SizedBox(height: 4),
+            const Text('Un proyecto por curso. Tocá cualquiera para ver la entrega.'),
+            const SizedBox(height: 12),
+            for (final c in lista) ...[
+              _CursoRow(curso: c, isMobile: widget.isMobile, onTap: () => widget.abrir(c.url)),
+              const Divider(height: 1),
+            ],
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: () => setState(() => _todos = !_todos),
+              style: TextButton.styleFrom(foregroundColor: HomeScreen.onAccent),
+              icon: Icon(_todos ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+              label: Text(_todos ? 'Ver menos' : 'Ver los ${widget.cursos.length} cursos'),
+            ),
           ],
-        ],
-      );
-    }
-    return Wrap(spacing: 14, runSpacing: 14, children: children);
+        ),
+      ),
+    );
   }
 }
 
@@ -615,24 +610,29 @@ class _H3 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: HomeScreen.onAccent));
+    return Text(
+      text,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: HomeScreen.onAccent),
+    );
   }
 }
 
-/// Pills multilínea 
+/// Pills multilínea
 class _Chips extends StatelessWidget {
   final List<String> items;
   const _Chips(this.items);
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, cons) {
-      final maxPillWidth = cons.maxWidth < 600 ? cons.maxWidth * 0.9 : 320.0;
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: items
-            .map((text) => ConstrainedBox(
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final maxPillWidth = cons.maxWidth < 600 ? cons.maxWidth * 0.9 : 320.0;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items
+              .map(
+                (text) => ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxPillWidth),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -643,10 +643,12 @@ class _Chips extends StatelessWidget {
                     ),
                     child: Text(text, softWrap: true, style: const TextStyle(height: 1.2)),
                   ),
-                ))
-            .toList(),
-      );
-    });
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
   }
 }
 
@@ -658,28 +660,26 @@ class _Dot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('•  '),
-        Expanded(child: Text(text)),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('•  '),
+          Expanded(child: Text(text)),
+        ],
+      ),
     );
   }
 }
 
 /// Tarjeta clickeable para sección/flujo.
-/// Uso versión .emoji para mostrar un 🍕 / 🧀 / 📊 sin assets.
+/// Se usa para los proyectos.
 class _LevelCard extends StatelessWidget {
   final Widget leading;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _LevelCard._({
-    required this.leading,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _LevelCard._({required this.leading, required this.title, required this.subtitle, required this.onTap});
 
   factory _LevelCard({
     required IconData icon,
@@ -695,24 +695,10 @@ class _LevelCard extends StatelessWidget {
     );
   }
 
-  factory _LevelCard.emoji({
-    required String emoji,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return _LevelCard._(
-      leading: Text(emoji, style: const TextStyle(fontSize: 24)),
-      title: title,
-      subtitle: subtitle,
-      onTap: onTap,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 220, maxWidth: 260),
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -720,7 +706,7 @@ class _LevelCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: Theme.of(context).colorScheme.surface,
+            color: Colors.white,
             border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
           ),
           child: Column(
@@ -729,7 +715,10 @@ class _LevelCard extends StatelessWidget {
             children: [
               leading,
               const SizedBox(height: 8),
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: HomeScreen.onAccent)),
+              Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.w900, color: HomeScreen.onAccent),
+              ),
               Text(subtitle),
             ],
           ),

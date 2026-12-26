@@ -14,6 +14,7 @@ import '../services/ml_service.dart';
 import '../utils/popup.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 import '../utils/kawaii_toast.dart';
 
 // Pantalla Nivel 1 (Juego): simula pedidos y mide aciertos por queso.
@@ -486,11 +487,11 @@ class _Level1GameScreenState extends State<Level1GameScreen>
         actions: [
           IconButton(
             tooltip: 'Ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Nivel 1 — Atendé pedidos',
+                title: 'Atendé pedidos',
                 whatIs: 'Simulador de pedidos de quesos en tiempo real.',
                 howToUse: 'Aparece un pedido en pantalla; elegí el queso correcto antes de que se acabe el tiempo.',
                 whyItMatters: 'Mide tu velocidad de respuesta y racha, y genera los datos usados en los análisis de los niveles siguientes.',
@@ -582,14 +583,7 @@ class _Level1GameScreenState extends State<Level1GameScreen>
                                     ],
                                   ),
                                   alignment: Alignment.center,
-                                  child: Image.asset(
-                                    'assets/img/mouse_kawaii.png',
-                                    width: 120,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (context, error, stack) =>
-                                        const Icon(Icons.pets,
-                                            size: 84, color: Colors.brown),
-                                  ),
+                                  child: const RatonAnimado(outfit: Outfit.chef, alto: 124),
                                 ),
                                 const SizedBox(height: 12),
                                 if (feedback != null)
@@ -865,13 +859,7 @@ class _Level1GameScreenState extends State<Level1GameScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    'assets/img/mouse_kawaii.png',
-                    width: 100,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.pets, size: 64, color: Colors.brown),
-                  ),
+                  const RatonAnimado(outfit: Outfit.chef, alto: 130),
                   const SizedBox(height: 16),
                   const Text(
                     '¡Bienvenid@ a Nido Mozzarella!',

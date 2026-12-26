@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/help_sheet.dart';
+import 'raton_animado.dart';
 
 /// Widget reutilizable de ayuda contextual.
 /// Usar con [showHelpSheet] o con [showHelpModal].
@@ -26,14 +27,15 @@ class HelpModal extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: _brown,
-            height: 1.2,
-          ),
+        Row(
+          children: [
+            const RatonAnimado(outfit: Outfit.detective, alto: 92),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _brown, height: 1.2)),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         _HelpSection(

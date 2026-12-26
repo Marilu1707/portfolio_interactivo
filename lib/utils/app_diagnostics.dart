@@ -30,9 +30,7 @@ class CheckResult {
 
 class AppDiagnostics {
   static const _assetsToCheck = <String>[
-    'assets/img/raton_menu.png',
-    'assets/img/raton_inventario.png',
-    'assets/img/ab_mouse.png',
+    'assets/img/mouse_kawaii.png',
     'assets/icons/favicon.png',
   ];
 

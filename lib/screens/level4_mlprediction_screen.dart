@@ -7,6 +7,7 @@ import '../ml/features.dart';
 import '../services/ml_service.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 import '../widgets/kawaii_card.dart';
 
 /// Nivel 4 — Predicción ML (online)
@@ -189,11 +190,11 @@ class _Level4MlPredictionScreenState extends State<Level4MlPredictionScreen> {
         actions: [
           IconButton(
             tooltip: 'Ver ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Nivel 4 — Predicción ML',
+                title: 'Predicción ML',
                 whatIs: 'Modelo de regresión logística online que aprende de cada pedido.',
                 howToUse: 'Ingresá racha, tiempo de respuesta y hora del día para predecir la probabilidad de conversión.',
                 whyItMatters: 'Usar datos históricos para tomar decisiones más informadas sobre qué queso ofrecer.',

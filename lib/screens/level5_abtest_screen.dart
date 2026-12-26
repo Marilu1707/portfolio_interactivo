@@ -8,6 +8,7 @@ import '../state/ab_result_state.dart';
 import '../state/app_state.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 import '../widgets/ab_result_card.dart';
 import '../widgets/kawaii_card.dart';
 
@@ -53,11 +54,11 @@ class _AbTestScreenState extends State<AbTestScreen> {
         actions: [
           IconButton(
             tooltip: 'Ver ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Nivel 5 — Test A/B',
+                title: 'Test A/B',
                 whatIs: 'Herramienta para comparar dos estrategias de venta con datos reales.',
                 howToUse: 'Ingresá los resultados de los grupos A y B para ver si la diferencia es estadísticamente significativa.',
                 whyItMatters: 'Validar experimentos antes de implementar cambios permanentes en el negocio.',

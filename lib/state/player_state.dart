@@ -11,6 +11,7 @@ class PlayerState extends ChangeNotifier {
   static const _kAvgResponseMs = 'avg_response_ms';
   static const _kLastPlayed = 'last_played';
   static const _kStreak = 'streak';
+  static const _kVisitadas = 'visitadas';
 
   String _playerName = '';
   int _totalScore = 0;
@@ -19,6 +20,7 @@ class PlayerState extends ChangeNotifier {
   double _avgResponseMs = 6000;
   DateTime? _lastPlayed;
   int _streak = 0;
+  Set<String> _visitadas = {};
 
   String get playerName => _playerName;
   bool get hasPlayer => _playerName.isNotEmpty;
@@ -28,6 +30,7 @@ class PlayerState extends ChangeNotifier {
   double get avgResponseMs => _avgResponseMs;
   DateTime? get lastPlayed => _lastPlayed;
   int get streak => _streak;
+  Set<String> get visitadas => Set.unmodifiable(_visitadas);
 
   String? get topCheese {
     if (_ordersByCheese.isEmpty) return null;
@@ -43,6 +46,7 @@ class PlayerState extends ChangeNotifier {
     _totalOrders = prefs.getInt(_kTotalOrders) ?? 0;
     _avgResponseMs = prefs.getDouble(_kAvgResponseMs) ?? 6000;
     _streak = prefs.getInt(_kStreak) ?? 0;
+    _visitadas = (prefs.getStringList(_kVisitadas) ?? []).toSet();
     final raw = prefs.getString(_kOrdersByCheese);
     if (raw != null) {
       try {
@@ -66,6 +70,14 @@ class PlayerState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kName, trimmed);
     notifyListeners();
+  }
+
+  /// Anota una parada del recorrido como visitada.
+  Future<void> visitar(String ruta) async {
+    if (!_visitadas.add(ruta)) return;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kVisitadas, _visitadas.toList());
   }
 
   Future<void> recordGameSession({

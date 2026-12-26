@@ -9,6 +9,7 @@ import '../state/orders_state.dart';
 import '../widgets/kawaii_card.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 
 /// Nivel 2 — Exploración de datos (mobile-first)
 /// Lee pedidos reales persistidos y muestra:
@@ -132,11 +133,11 @@ class Level2EdaScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Nivel 2 — Análisis EDA',
+                title: 'Análisis EDA',
                 whatIs: 'Exploración de los pedidos que registraste en el juego.',
                 howToUse: 'Revisá los gráficos de distribución, tiempo de respuesta y queso más popular.',
                 whyItMatters: 'Entender el comportamiento de tus ventas antes de aplicar modelos predictivos.',
@@ -340,7 +341,7 @@ class _PedidosChartCard extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     child: Center(
                       child: Text(
-                        'Sin datos aún — jugá el Nivel 1 para registrar pedidos.',
+                        'Sin datos aún — jugá en la quesería para registrar pedidos.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
                       ),
@@ -549,7 +550,7 @@ class _DescriptiveStatsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (!hasData)
-            Text('Sin datos aún — jugá el Nivel 1.', style: theme.textTheme.bodyMedium)
+            Text('Sin datos aún — jugá en la quesería.', style: theme.textTheme.bodyMedium)
           else
             Wrap(
               spacing: 16,
@@ -644,16 +645,14 @@ class _RecomendacionCard extends StatelessWidget {
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.center,
-                child: Image.asset('assets/img/ab_mouse.png',
-                    height: 84, fit: BoxFit.contain),
+                child: const RatonAnimado(outfit: Outfit.anteojos, alto: 96),
               ),
             ],
           )
         : Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Image.asset('assets/img/ab_mouse.png',
-                  height: 84, fit: BoxFit.contain),
+              const RatonAnimado(outfit: Outfit.anteojos, alto: 96),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

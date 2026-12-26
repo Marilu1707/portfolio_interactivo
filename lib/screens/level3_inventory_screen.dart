@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../utils/constants.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/raton_animado.dart';
 
 // Pantalla Nivel 3 (Inventario): muestra stock por queso y permite reponer.
 class Level3InventoryScreen extends StatefulWidget {
@@ -308,11 +309,11 @@ class _Level3InventoryScreenState extends State<Level3InventoryScreen> {
         actions: [
           IconButton(
             tooltip: 'Ayuda',
-            icon: const Icon(Icons.help_outline),
+            icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Nivel 3 — Inventario',
+                title: 'Inventario',
                 whatIs: 'Panel de gestión de stock de quesos del local.',
                 howToUse: 'Ajustá las cantidades según la demanda observada en el EDA.',
                 whyItMatters: 'Evitar quiebres de stock y optimizar pedidos al proveedor.',

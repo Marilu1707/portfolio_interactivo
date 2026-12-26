@@ -41,11 +41,11 @@ flutter:
 # Splash screen kawaii para Android/iOS
 flutter_native_splash:
   color: "#FFF9E8"
-  image: assets/img/raton_menu.png
+  image: assets/img/mouse_kawaii.png
   android: true
   ios: true
   color_dark: "#1f1b16"
-  image_dark: assets/img/raton_menu.png
+  image_dark: assets/img/mouse_kawaii.png
   android_12:
     color: "#FFF9E8"
-    image: assets/img/raton_menu.png
+    image: assets/img/mouse_kawaii.png
