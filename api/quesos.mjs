@@ -1,6 +1,6 @@
 // Lo que el ratoncito aprendió de todas las personas que visitan la página.
 // Se guarda solo la situación y el queso elegido: nada que identifique a nadie.
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 import { aprender, respuestasValidas, vacio } from './_modelo.mjs';
 
 const RUTA = `${process.env.VERCEL_ENV ?? 'local'}/modelo-quesos.json`;
@@ -8,7 +8,8 @@ const RUTA = `${process.env.VERCEL_ENV ?? 'local'}/modelo-quesos.json`;
 async function leer() {
   const r = await get(RUTA, { access: 'private', useCache: false });
   if (!r || r.statusCode !== 200) return { modelo: vacio(), etag: null };
-  return { modelo: await new Response(r.stream).json(), etag: r.blob.etag };
+  // Si la respuesta viaja comprimida, el ETag llega como W/"..." y no sirve para comparar al guardar.
+  return { modelo: await new Response(r.stream).json(), etag: r.blob.etag.replace(/^W\//, '') };
 }
 
 const responder = (cuerpo, estado = 200, cache = 'no-store') =>
@@ -48,7 +49,7 @@ export async function POST(request) {
     } catch (e) {
       // Si otra persona guardó en el medio, vuelve a leer y prueba de nuevo.
       ultimo = e;
-      if (!(e instanceof BlobPreconditionFailedError)) console.warn('reintento', e?.name, e?.message);
+      if (!/precondition|already exists/i.test(e?.message ?? '')) console.warn('reintento', e?.name, e?.message);
       await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (intento + 1)));
     }
   }
