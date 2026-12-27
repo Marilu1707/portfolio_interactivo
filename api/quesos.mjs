@@ -34,9 +34,11 @@ export async function POST(request) {
   if (!respuestasValidas(respuestas)) return responder({ error: 'formato' }, 400);
 
   let ultimo;
+  let ultimoEtag;
   for (let intento = 0; intento < 8; intento++) {
     try {
       const { modelo, etag } = await leer();
+      ultimoEtag = etag;
       for (const [plan, compania, queso] of respuestas) aprender(modelo, plan, compania, queso);
       await put(RUTA, JSON.stringify(modelo), {
         access: 'private',
@@ -53,5 +55,6 @@ export async function POST(request) {
     }
   }
   console.error('guardar', ultimo);
-  return responder({ error: 'ocupado' }, 503);
+  const detalle = process.env.VERCEL_ENV === 'preview' ? { nombre: ultimo?.name, mensaje: ultimo?.message, etag: ultimoEtag } : {};
+  return responder({ error: 'ocupado', ...detalle }, 503);
 }
