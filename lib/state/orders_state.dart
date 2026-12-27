@@ -36,17 +36,7 @@ class OrdersState extends ChangeNotifier {
       _served[cheese] = prefs.getInt('$_kKeySrv:$cheese') ?? 0;
     }
 
-    // Migrar datos legacy (Parmesano → Provolone, Blue → Parmesano)
-    final legacyParmesanoReq = prefs.getInt('$_kKeyReq:Parmesano') ?? 0;
-    final legacyParmesanoSrv = prefs.getInt('$_kKeySrv:Parmesano') ?? 0;
-    if (legacyParmesanoReq > 0) {
-      _requested['Provolone'] = (_requested['Provolone'] ?? 0) + legacyParmesanoReq;
-      await prefs.remove('$_kKeyReq:Parmesano');
-    }
-    if (legacyParmesanoSrv > 0) {
-      _served['Provolone'] = (_served['Provolone'] ?? 0) + legacyParmesanoSrv;
-      await prefs.remove('$_kKeySrv:Parmesano');
-    }
+    // Migrar datos viejos: Blue pasó a ser Parmesano
     final legacyBlueReq = prefs.getInt('$_kKeyReq:Blue') ?? 0;
     final legacyBlueSrv = prefs.getInt('$_kKeySrv:Blue') ?? 0;
     if (legacyBlueReq > 0) {

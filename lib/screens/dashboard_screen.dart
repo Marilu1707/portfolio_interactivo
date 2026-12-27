@@ -7,7 +7,7 @@ import '../state/app_state.dart';
 import '../state/ab_result_state.dart';
 import '../state/orders_state.dart';
 import '../state/player_state.dart';
-import '../services/ml_service.dart';
+import '../services/raton_aprende.dart';
 import '../widgets/ab_result_card.dart';
 import '../widgets/kawaii_card.dart';
 import '../utils/help_sheet.dart';
@@ -190,7 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     }),
                     // Modelo ML — métricas
                     Builder(builder: (context) {
-                      final mlCount = MlService.instance.trainingCount;
+                      final mlCount = RatonAprende.instance.modelo.n;
                       if (mlCount == 0) return const SizedBox.shrink();
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,17 +204,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     Icon(Icons.model_training, color: textDark, size: 20),
                                     SizedBox(width: 8),
                                     Text(
-                                      'Modelo ML — Regresión Logística Online',
+                                      'El ratoncito que adivina quesos',
                                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: textDark),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
                                 Wrap(spacing: 16, runSpacing: 8, children: [
-                                  _HistStat('Eventos de entrenamiento', '$mlCount'),
-                                  _HistStat('Features', '14'),
-                                  _HistStat('Algoritmo', 'SGD + L2'),
-                                  _HistStat('Learning Rate', '0.05'),
+                                  _HistStat('Respuestas de todos', '$mlCount'),
+                                  _HistStat('Aciertos recientes', '${(RatonAprende.instance.modelo.aciertos * 100).round()}%'),
+                                  const _HistStat('Al azar', '17%'),
                                 ]),
                               ],
                             ),

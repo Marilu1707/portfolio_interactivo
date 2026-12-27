@@ -1,760 +1,467 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'dart:async';
+import 'dart:math' as math;
 
-import '../state/app_state.dart';
-import '../state/player_state.dart';
-import '../ml/features.dart';
-import '../services/ml_service.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+import '../ml/modelo_quesos.dart';
+import '../services/raton_aprende.dart';
+import '../theme/kawaii_theme.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
+import '../widgets/pastilla.dart';
 import '../widgets/raton_animado.dart';
-import '../widgets/kawaii_card.dart';
+import 'cursos/pantalla_curso.dart';
 
-/// Nivel 4 — Predicción ML (online)
-/// Muestra un recomendador que aprende en vivo (LR online + SGD)
-/// tomando contexto simple y el label de cada intento.
+String _pct(double v) => '${(v * 100).round()}%';
+String _num(double v) => '${v < 0 ? '−' : '+'}${v.abs().toStringAsFixed(2).replaceAll('.', ',')}';
+
+/// El ratoncito adivina qué queso vas a elegir y aprende de la respuesta.
+/// El modelo es uno solo, compartido entre todas las personas que entran.
 class Level4MlPredictionScreen extends StatefulWidget {
   const Level4MlPredictionScreen({super.key});
 
   @override
-  State<Level4MlPredictionScreen> createState() =>
-      _Level4MlPredictionScreenState();
+  State<Level4MlPredictionScreen> createState() => _Level4MlPredictionScreenState();
 }
 
 class _Level4MlPredictionScreenState extends State<Level4MlPredictionScreen> {
+  final _azar = math.Random();
+  final _raton = RatonAprende.instance;
+  late int _plan = _azar.nextInt(kPlanes.length);
+  late int _compania = _azar.nextInt(kCompanias.length);
 
-  // Features controlados desde la UI
-  double racha = 2;
-  double tiempoMs = 6000;
-  int hora = 13;
-  double stockProm = 10;
+  int? _elegido;
+  int _apuesta = 0;
+  List<double> _antes = const [];
+  List<double> _despues = const [];
 
-  // Salida del modelo
-  double? probPredicha;
-  String? textoSugerencia;
-  String? quesoSugerido;
-  Map<String, double> _lastContribs = const {};
-  int _trainingCount = 0;
+  // Situación que se mira en "La cuenta".
+  int _verPlan = 0;
+  int _verCompania = 0;
+  bool _jugo = false;
 
   @override
   void initState() {
     super.initState();
-    // carga eventos previos y reconstruye el modelo
-    MlService.instance.init();
-    // Pre-carga valores del historial del jugador
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final player = context.read<PlayerState>();
-      if (player.totalOrders > 0) {
-        setState(() {
-          racha = player.streak.clamp(0, 10).toDouble();
-          tiempoMs = player.avgResponseMs.clamp(500, 15000);
-        });
-      }
+    unawaited(_raton.cargar());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_raton.enviar());
+    super.dispose();
+  }
+
+  void _elegir(int queso) {
+    final antes = _raton.modelo.probabilidades(_plan, _compania);
+    _raton.responder(_plan, _compania, queso);
+    setState(() {
+      _elegido = queso;
+      _antes = antes;
+      _apuesta = antes.indexOf(antes.reduce(math.max));
+      _despues = _raton.modelo.probabilidades(_plan, _compania);
+      _verPlan = _plan;
+      _verCompania = _compania;
+      _jugo = true;
     });
   }
 
-  Future<void> _predecir() async {
-    final sugerido = MlService.instance.suggest(
-      streak: racha.toInt(),
-      avgMs: tiempoMs,
-      hour: hora,
-      stock: stockProm,
-    );
-    final p = MlService.instance.predictProba(
-      streak: racha.toInt(),
-      avgMs: tiempoMs,
-      hour: hora,
-      stock: stockProm,
-      cheese: sugerido,
-    );
+  void _otra() {
+    final anterior = _plan * kCompanias.length + _compania;
+    var nueva = anterior;
+    while (nueva == anterior) {
+      nueva = _azar.nextInt(kPlanes.length * kCompanias.length);
+    }
     setState(() {
-      _trainingCount = MlService.instance.trainingCount;
-      quesoSugerido = sugerido;
-      probPredicha = p;
-      textoSugerencia =
-          'Sugerencia: ofrecé $sugerido (p≈${(p * 100).toStringAsFixed(1)}%).';
-      // Contribuciones reales: w[i] * x[i] del modelo entrenado
-      final weights = MlService.instance.model.w;
-      final x = MlService.instance.buildFeatures(
-        streak: racha.toInt(),
-        avgMs: tiempoMs,
-        hour: hora,
-        stock: stockProm,
-        cheese: sugerido,
-      );
-      const featureNames = [
-        'Sesgo (bias)',
-        'Racha de aciertos',
-        'log(Tiempo resp.)',
-        'Hora (sin)',
-        'Hora (cos)',
-        'Stock normalizado',
-        'Win-rate reciente',
-        'Penalización desperdicio',
-      ];
-      const cheeseNames = [
-        'Mozzarella', 'Cheddar', 'Provolone', 'Gouda', 'Brie', 'Parmesano',
-      ];
-      _lastContribs = <String, double>{};
-      for (var i = 0; i < featureNames.length && i < weights.length; i++) {
-        _lastContribs[featureNames[i]] = weights[i] * x[i];
-      }
-      for (var j = 0; j < cheeseNames.length; j++) {
-        final idx = featureNames.length + j;
-        if (idx < weights.length) {
-          _lastContribs['Queso: ${cheeseNames[j]}'] = weights[idx] * x[idx];
-        }
-      }
+      _plan = nueva ~/ kCompanias.length;
+      _compania = nueva % kCompanias.length;
+      _elegido = null;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 700;
-
-    final params = _ParametrosCard(
-      racha: racha.toInt(),
-      tiempoMs: tiempoMs,
-      hora: hora,
-      stockProm: stockProm,
-      onRacha: (v) => setState(() => racha = v.toDouble()),
-      onTiempo: (v) => setState(() => tiempoMs = v),
-      onHora: (v) => setState(() => hora = v),
-      onStock: (v) => setState(() => stockProm = v),
-      onPredecir: _predecir,
-    );
-
-    final result = _ResultadoCard(
-      probPredicha: probPredicha,
-      sugerencia: textoSugerencia,
-      trainingCount: _trainingCount,
-    );
-
-    final aprender = (quesoSugerido == null)
-        ? const SizedBox.shrink()
-        : _AprenderCard(
-            texto: '¿Cómo salió la última sugerencia ($quesoSugerido)?',
-            onAprender: (ok) async {
-              final ctx = context; // cache BuildContext for proper guard
-              await MlService.instance.learn(
-                streak: racha.toInt(),
-                avgMs: tiempoMs,
-                hour: hora,
-                stock: stockProm,
-                cheeseShown: quesoSugerido!,
-                converted: ok ? 1 : 0,
-                wastePenalty: !ok,
-              );
-              if (!ctx.mounted) return;
-              final messenger = ScaffoldMessenger.of(ctx);
-              messenger.hideCurrentSnackBar();
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    ok
-                        ? '🧀 Aprendido: conversión con $quesoSugerido'
-                        : 'Aprendido: no convirtió con $quesoSugerido',
-                  ),
-                  backgroundColor:
-                      ok ? Colors.green.shade400 : Colors.orange.shade400,
-                  behavior: SnackBarBehavior.floating,
-                  duration: const Duration(seconds: 2),
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-              );
-            },
-          );
-
-    final reasonsButton = Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: (_lastContribs.isEmpty || probPredicha == null)
-            ? null
-            : () =>
-                _showReasons(context, _lastContribs, probPredicha ?? 0),
-        icon: const Icon(Icons.insights_outlined),
-        label: const Text('Motivos de esta predicción'),
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Predicción ML'),
+        title: const Text('Adiviná el futuro'),
         centerTitle: true,
         actions: [
           IconButton(
-            tooltip: 'Ver ayuda',
+            tooltip: 'Ayuda',
             icon: const RatonAnimado(outfit: Outfit.detective, alto: 38, interactivo: false),
             onPressed: () => showHelpSheet(
               context,
               child: const HelpModal(
-                title: 'Predicción ML',
-                whatIs: 'Modelo de regresión logística online que aprende de cada pedido.',
-                howToUse: 'Ingresá racha, tiempo de respuesta y hora del día para predecir la probabilidad de conversión.',
-                whyItMatters: 'Usar datos históricos para tomar decisiones más informadas sobre qué queso ofrecer.',
+                title: 'Adiviná el futuro',
+                whatIs:
+                    'Un modelo de Machine Learning que predice qué queso va a elegir una persona según qué va a comer y con quién.',
+                howToUse:
+                    'Elegí el queso que pondrías vos. El ratoncito ya apostó antes: vas a ver si acertó y cómo cambia lo que sabe.',
+                whyItMatters: 'Una quesería que anticipa lo que le van a pedir puede tener listo el queso justo.',
               ),
             ),
           ),
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Ajustá los sliders y tocá “Predecir”. El modelo sugiere qué queso ofrecer ahora.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    softWrap: true,
-                  ),
-                  const SizedBox(height: 12),
-                  Builder(builder: (ctx2) {
-                    final player = ctx2.watch<PlayerState>();
-                    if (player.totalOrders == 0) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Basado en tus ${player.totalOrders} partidas anteriores',
-                        style: const TextStyle(fontSize: 12, color: Colors.brown),
+        child: ListenableBuilder(
+          listenable: _raton,
+          builder: (context, _) => SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      '¿Puedo adivinar qué queso vas a elegir?',
+                      style: TextStyle(
+                        fontSize: 24,
+                        height: 1.25,
+                        fontWeight: FontWeight.w900,
+                        color: KawaiiTheme.onAccent,
                       ),
-                    );
-                  }),
-                  if (isMobile) ...[
-                    params,
-                    const SizedBox(height: 12),
-                    result,
-                    reasonsButton,
-                    const SizedBox(height: 12),
-                    aprender,
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: params),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              result,
-                              reasonsButton,
-                              const SizedBox(height: 12),
-                              aprender,
-                            ],
-                          ),
-                        ),
-                      ],
                     ),
-                  const SizedBox(height: 120),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: SizedBox(
-          height: 54,
-          child: FilledButton.icon(
-            onPressed: () {
-              context.read<AppState>().setLevelCompleted(4);
-              Navigator.pushNamed(context, '/level5');
-            },
-            icon: const Icon(Icons.arrow_right_alt_rounded),
-            label: const Text('Siguiente nivel'),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ParametrosCard extends StatelessWidget {
-  final int racha;
-  final double tiempoMs;
-  final int hora;
-  final double stockProm;
-  final ValueChanged<int> onRacha;
-  final ValueChanged<double> onTiempo;
-  final ValueChanged<int> onHora;
-  final ValueChanged<double> onStock;
-  final VoidCallback onPredecir;
-
-  const _ParametrosCard({
-    required this.racha,
-    required this.tiempoMs,
-    required this.hora,
-    required this.stockProm,
-    required this.onRacha,
-    required this.onTiempo,
-    required this.onHora,
-    required this.onStock,
-    required this.onPredecir,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final sliderTheme = SliderTheme.of(context).copyWith(
-      showValueIndicator: ShowValueIndicator.onDrag,
-      trackHeight: 4,
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
-      overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-      activeTrackColor: const Color(0xFFEF9F27),
-      inactiveTrackColor: const Color(0xFFE8D9C0),
-      thumbColor: const Color(0xFF8B6343),
-      overlayColor: const Color(0xFFFAC775).withOpacity(0.2),
-      valueIndicatorColor: const Color(0xFF4A2E1A),
-      valueIndicatorTextStyle: const TextStyle(color: Colors.white),
-    );
-
-    Widget minMax(String minLabel, String maxLabel) {
-      final style = Theme.of(context).textTheme.labelSmall;
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(minLabel, style: style),
-            Text(maxLabel, style: style),
-          ],
-        ),
-      );
-    }
-
-    return KawaiiCard(
-      child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Racha de aciertos'),
-            SliderTheme(
-              data: sliderTheme,
-              child: Slider(
-                min: 0,
-                max: 10,
-                divisions: 10,
-                value: racha.toDouble(),
-                label: '$racha',
-                onChanged: (v) => onRacha(v.round()),
-              ),
-            ),
-            minMax('0', '10'),
-            const SizedBox(height: 12),
-            const Text('Tiempo promedio por pedido (ms)'),
-            SliderTheme(
-              data: sliderTheme,
-              child: Slider(
-                min: 500,
-                max: 15000,
-                divisions: 29,
-                value: tiempoMs,
-                label: '${tiempoMs.toStringAsFixed(0)} ms',
-                onChanged: onTiempo,
-              ),
-            ),
-            minMax('500 ms', '15000 ms'),
-            const SizedBox(height: 12),
-            const Text('Hora del día (0–23)'),
-            SliderTheme(
-              data: sliderTheme,
-              child: Slider(
-                min: 0,
-                max: 23,
-                divisions: 23,
-                value: hora.toDouble(),
-                label: '$hora h',
-                onChanged: (v) => onHora(v.toInt()),
-              ),
-            ),
-            minMax('0 h', '23 h'),
-            const SizedBox(height: 12),
-            const Text('Stock promedio visible'),
-            SliderTheme(
-              data: sliderTheme,
-              child: Slider(
-                min: 0,
-                max: 20,
-                divisions: 20,
-                value: stockProm,
-                label: stockProm.toStringAsFixed(1),
-                onChanged: onStock,
-              ),
-            ),
-            minMax('0', '20'),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
-                onPressed: onPredecir,
-                icon: const Icon(Icons.insights),
-                label: const Text('Predecir'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF9F27),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Apuesto antes de que contestes. Después miro tu respuesta y aprendo. Todas las personas que entran me enseñan.',
+                    ),
+                    const SizedBox(height: 16),
+                    _juego(),
+                    const SizedBox(height: 16),
+                    _cuenta(),
+                    const SizedBox(height: 16),
+                    _progreso(),
+                    const SizedBox(height: 16),
+                    const Bloque(
+                      titulo: 'En difícil',
+                      child: Conclusiones([
+                        (
+                          Icons.memory_rounded,
+                          'El modelo',
+                          'Regresión logística multiclase (softmax), entrenada en línea con descenso de gradiente: un paso por cada respuesta.',
+                        ),
+                        (
+                          Icons.fact_check_rounded,
+                          'Cómo se evalúa',
+                          'Cada apuesta se hace antes de ver la respuesta, así que los aciertos son sobre casos nuevos.',
+                        ),
+                        (
+                          Icons.lock_rounded,
+                          'Qué se guarda',
+                          'Solo la situación y el queso elegido. Ni nombre, ni quién fue.',
+                        ),
+                        (
+                          Icons.warning_amber_rounded,
+                          'Límite',
+                          'Con pocas respuestas se equivoca mucho, y nunca va a acertar siempre: no a todos nos gusta el mismo queso.',
+                        ),
+                      ]),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
-    );
-  }
-}
-
-class _ResultadoCard extends StatelessWidget {
-  final double? probPredicha;
-  final String? sugerencia;
-  final int trainingCount;
-
-  const _ResultadoCard({
-    required this.probPredicha,
-    required this.sugerencia,
-    this.trainingCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final hasResult = probPredicha != null;
-
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      child: KawaiiCard(
-        child: hasResult
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Resultado de la predicción',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Probabilidad de conversión: ${(probPredicha! * 100).toStringAsFixed(1)} %',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    sugerencia ?? '',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    softWrap: true,
-                  ),
-                  if (trainingCount > 0) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3E0),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.model_training, size: 16, color: Color(0xFF8B6343)),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Modelo entrenado con $trainingCount ejemplos · ${Features.dimension} features',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF8B6343)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  const _HowCalculatedTile(),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Listo para predecir',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Necesito feedback para aprender: ajustá los parámetros y tocá “Predecir” '
-                    'para estimar la probabilidad de acierto del próximo pedido.',
-                    softWrap: true,
-                  ),
-                  const SizedBox(height: 16),
-                  const _HowCalculatedTile(),
-                ],
-              ),
       ),
     );
   }
-}
 
-class _HowCalculatedTile extends StatelessWidget {
-  const _HowCalculatedTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final bodyStyle = theme.textTheme.bodyMedium;
-    final iconColor = theme.colorScheme.onSurface.withValues(alpha: 0.75);
-    return ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 8),
-      collapsedShape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      iconColor: iconColor,
-      collapsedIconColor: iconColor,
-      textColor: theme.colorScheme.onSurface,
-      collapsedTextColor: theme.colorScheme.onSurface,
-      title: const Text('Metodología ML (tocar para ver)'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _juego() {
+    final elegido = _elegido;
+    final acerto = elegido == _apuesta;
+    final sinDatos = _antes.isNotEmpty && _antes.every((p) => (p - _antes.first).abs() < 1e-9);
+    final situacion = '${kPlanes[_plan]}, ${kCompanias[_compania]}';
+    return Bloque(
+      titulo: elegido == null ? 'Imaginá: $situacion' : (acerto ? '¡Adiviné!' : 'Uy, le erré'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                '• Modelo: Regresión Logística Online (SGD + regularización L2)',
-                style: bodyStyle,
-                softWrap: true,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '• Features (14-dim): bias, racha, log(tiempo), codificación cíclica de hora (sin/cos), stock normalizado, win-rate, penalización, y one-hot encoding de 6 quesos.',
-                style: bodyStyle,
-                softWrap: true,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '• Entrenamiento: cada feedback ("Convirtió" / "No convirtió") ejecuta un paso de SGD minimizando Binary Cross-Entropy.',
-                style: bodyStyle,
-                softWrap: true,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '• Predicción: σ(wᵀx) calcula P(conversión). El queso con mayor probabilidad es la sugerencia.',
-                style: bodyStyle,
-                softWrap: true,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '• Explicabilidad: la contribución de cada feature es wᵢ·xᵢ (pesos reales del modelo, no hardcodeados).',
-                style: bodyStyle,
-                softWrap: true,
+              const RatonAnimado(outfit: Outfit.mago, alto: 104),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  elegido == null
+                      ? 'Ya hice mi apuesta. ¿Qué queso elegís?'
+                      : sinDatos
+                      ? 'Todavía no sabía nada: a los seis les daba lo mismo, 1 en 6 (17%). Ahora ya tengo una pista.'
+                      : acerto
+                      ? 'Aposté a ${kQuesos[_apuesta]} con ${_pct(_antes[_apuesta])}. Ahora estoy más seguro.'
+                      : 'Aposté a ${kQuesos[_apuesta]} (${_pct(_antes[_apuesta])}) y elegiste ${kQuesos[elegido]}, al que le daba ${_pct(_antes[elegido])}. Lo corrijo.',
+                  style: const TextStyle(fontSize: 16, height: 1.4, color: KawaiiTheme.onAccent),
+                ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          if (elegido == null)
+            if (_raton.conexion == Conexion.cargando)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [for (var q = 0; q < kQuesos.length; q++) Pastilla(kQuesos[q], onTap: () => _elegir(q))],
+              )
+          else ...[
+            Text(
+              'Lo que creo ahora para $situacion:',
+              style: const TextStyle(fontWeight: FontWeight.w700, color: KawaiiTheme.onAccent),
+            ),
+            const SizedBox(height: 8),
+            for (var q = 0; q < kQuesos.length; q++)
+              _Barra(kQuesos[q], _despues[q], antes: _antes[q], resaltada: q == elegido),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _otra,
+              style: FilledButton.styleFrom(
+                backgroundColor: KawaiiTheme.onAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Otra ronda', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+          ],
+          if (_raton.conexion == Conexion.soloLocal) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'No pude conectarme con lo que aprendí de los demás. Por ahora aprendo solo de tus respuestas.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+          ],
+        ],
+      ),
     );
   }
-}
 
-class _AprenderCard extends StatelessWidget {
-  final String texto;
-  final void Function(bool ok) onAprender;
-  const _AprenderCard({required this.texto, required this.onAprender});
-
-  @override
-  Widget build(BuildContext context) {
-    return KawaiiCard(
+  Widget _cuenta() {
+    const titulo = '¿De dónde sale el porcentaje?';
+    if (!_jugo) {
+      return const Bloque(
+        titulo: titulo,
+        child: Text('Jugá una ronda y te muestro la cuenta. Si te la muestro antes, ves mi apuesta.'),
+      );
+    }
+    final m = _raton.modelo;
+    final p = m.probabilidades(_verPlan, _verCompania);
+    final mejor = p.indexOf(p.reduce(math.max));
+    final conteo = m.conteo(_verPlan, _verCompania);
+    final veces = conteo.reduce((a, b) => a + b);
+    final partes = m.partes(_verPlan, _verCompania, mejor);
+    final puntaje = partes.reduce((a, b) => a + b);
+    const fuerte = TextStyle(fontWeight: FontWeight.w800, color: KawaiiTheme.onAccent);
+    return Bloque(
+      titulo: titulo,
+      bajada: 'De lo que eligieron las personas. Tocá para ver otra situación.',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < kPlanes.length; i++)
+                Pastilla(kPlanes[i], elegida: i == _verPlan, onTap: () => setState(() => _verPlan = i)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < kCompanias.length; i++)
+                Pastilla(kCompanias[i], elegida: i == _verCompania, onTap: () => setState(() => _verCompania = i)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          for (var q = 0; q < kQuesos.length; q++) _Barra(kQuesos[q], p[q], resaltada: q == mejor),
+          const SizedBox(height: 14),
+          const Text('1. Miro lo que ya vi', style: fuerte),
           Text(
-            texto,
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+            veces == 0
+                ? 'Nadie contestó todavía esta situación exacta. Uso lo que aprendí de las parecidas.'
+                : '$veces ${veces == 1 ? 'respuesta' : 'respuestas'} para esta situación: '
+                      '${[for (var q = 0; q < kQuesos.length; q++)
+                        if (conteo[q] > 0) '${kQuesos[q]} ${conteo[q]}'].join(', ')}.',
           ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              Widget buildSuccess({double? width}) => SizedBox(
-                    width: width,
-                    child: ElevatedButton.icon(
-                      onPressed: () => onAprender(true),
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('Convirtió'),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(140, 48),
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  );
-              Widget buildFail({double? width}) => SizedBox(
-                    width: width,
-                    child: OutlinedButton.icon(
-                      onPressed: () => onAprender(false),
-                      icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('No convirtió'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(140, 48),
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  );
+          const SizedBox(height: 10),
+          const Text('2. Le pongo un puntaje a cada queso', style: fuerte),
+          Text(
+            'El de ${kQuesos[mejor]}: ${_num(partes[0])} por lo que gusta en general, ${_num(partes[1])} por ${kPlanes[_verPlan]} '
+            'y ${_num(partes[2])} por ser ${kCompanias[_verCompania]}. Total: ${_num(puntaje)}.',
+          ),
+          const SizedBox(height: 10),
+          const Text('3. Comparo los puntajes', style: fuerte),
+          Text('Paso los seis puntajes a porcentajes que suman 100. A ${kQuesos[mejor]} le toca ${_pct(p[mejor])}.'),
+          const SizedBox(height: 10),
+          const Text('4. Cuando contestás, corrijo', style: fuerte),
+          const Text(
+            'Sube el puntaje del queso que elegiste y baja el de los otros. Cuanto más errada mi apuesta, más grande la corrección.',
+          ),
+        ],
+      ),
+    );
+  }
 
-              if (constraints.maxWidth < 360) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    buildSuccess(width: double.infinity),
-                    const SizedBox(height: 8),
-                    buildFail(width: double.infinity),
+  Widget _progreso() {
+    final m = _raton.modelo;
+    return Bloque(
+      titulo: '¿Está aprendiendo de verdad?',
+      bajada: _raton.conexion == Conexion.soloLocal
+          ? 'Con tus respuestas de ahora.'
+          : 'Con las respuestas de todas las personas que entraron.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Destacados([
+            ('${m.n}', m.n == 1 ? 'respuesta aprendida' : 'respuestas aprendidas'),
+            (
+              m.ultimos.isEmpty ? '–' : _pct(m.aciertos),
+              'de aciertos en las últimas ${math.max(1, m.ultimos.length)} apuestas',
+            ),
+            ('17%', 'acertaría alguien que elige al azar'),
+          ]),
+          const SizedBox(height: 16),
+          if (m.curva.length < 2)
+            Text(
+              'Cada 10 respuestas sumo un punto a mi curva de aprendizaje. Faltan ${20 - m.n} para dibujarla: ¡jugá otra ronda!',
+            )
+          else
+            SizedBox(
+              height: 200,
+              child: LineChart(
+                LineChartData(
+                  minY: 0,
+                  maxY: 1,
+                  minX: 1,
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: [for (var i = 0; i < m.curva.length; i++) FlSpot(i + 1, m.curva[i])],
+                      color: kRosa,
+                      barWidth: 3,
+                      dotData: FlDotData(show: m.curva.length < 15),
+                    ),
                   ],
-                );
-              }
-
-              return Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  buildSuccess(width: 180),
-                  buildFail(width: 180),
-                ],
-              );
-            },
-          ),
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: 1 / 6,
+                        color: KawaiiTheme.onAccent,
+                        strokeWidth: 1.4,
+                        dashArray: [6, 5],
+                        label: HorizontalLineLabel(
+                          show: true,
+                          alignment: Alignment.topRight,
+                          labelResolver: (_) => 'al azar',
+                          style: const TextStyle(fontSize: 12, color: KawaiiTheme.onAccent),
+                        ),
+                      ),
+                    ],
+                  ),
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    horizontalInterval: .25,
+                    getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFFF1E7D3), strokeWidth: 1),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  lineTouchData: const LineTouchData(enabled: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        interval: .25,
+                        reservedSize: 42,
+                        getTitlesWidget: (v, _) => Text(_pct(v), style: const TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      axisNameWidget: const Text('Respuestas aprendidas', style: TextStyle(fontSize: 12)),
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        interval: math.max(1, (m.curva.length / 5).ceilToDouble()),
+                        reservedSize: 24,
+                        getTitlesWidget: (v, meta) => v != v.roundToDouble()
+                            ? const SizedBox.shrink()
+                            : SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  '${(m.n ~/ 10 - m.curva.length + v.toInt()) * 10}',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+                duration: Duration.zero,
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-void _showReasons(BuildContext context, Map<String, double> contribs, double p) {
-  final absSum = contribs.values.map((e) => e.abs()).fold<double>(0, (a, b) => a + b);
-  final normalized = <String, double>{
-    for (final e in contribs.entries) e.key: (absSum == 0 ? 0 : (e.value / absSum) * 100),
-  };
-  final items = normalized.entries.toList()
-    ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
+class _Barra extends StatelessWidget {
+  final String queso;
+  final double valor;
+  final double? antes;
+  final bool resaltada;
+  const _Barra(this.queso, this.valor, {this.antes, this.resaltada = false});
 
-  showModalBottomSheet(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (c) {
-      final theme = Theme.of(c);
-      final media = MediaQuery.of(c);
-      final scrollHeight =
-          (media.size.height * 0.55).clamp(240.0, 420.0).toDouble();
-
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Motivos de esta predicción', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text('p ≈ ${(p * 100).toStringAsFixed(1)} % — aportes relativos por variable (positivos ayudan, negativos restan).'),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: scrollHeight,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: items.map((e) {
-                      final sign = e.value >= 0 ? 1.0 : -1.0;
-                      final width = e.value.abs().clamp(0, 100);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(e.key, style: theme.textTheme.bodyMedium),
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Stack(
-                                      children: [
-                                        Container(height: 10, color: theme.colorScheme.surfaceContainerHighest),
-                                        LayoutBuilder(
-                                          builder: (ctx, cons) {
-                                            final half = cons.maxWidth / 2;
-                                            final barW = (width / 100.0) * half;
-                                            return Stack(children: [
-                                              Positioned(
-                                                left: sign > 0 ? half : (half - barW),
-                                                width: barW,
-                                                height: 10,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color: sign > 0
-                                                        ? theme.colorScheme.primary.withValues(alpha: .75)
-                                                        : theme.colorScheme.error.withValues(alpha: .75),
-                                                  ),
-                                                ),
-                                              ),
-                                              Positioned(
-                                                left: half - 1,
-                                                right: half - 1,
-                                                height: 10,
-                                                child: Container(width: 2, color: theme.colorScheme.outlineVariant),
-                                              ),
-                                            ]);
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            SizedBox(
-                              width: 56,
-                              child: Text(
-                                '${e.value >= 0 ? '+' : '-'}${e.value.abs().toStringAsFixed(1)}%',
-                                textAlign: TextAlign.right,
-                                style: theme.textTheme.labelMedium,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  ),
+  @override
+  Widget build(BuildContext context) {
+    final a = antes;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 88,
+            child: Text(
+              queso,
+              style: TextStyle(fontWeight: resaltada ? FontWeight.w900 : FontWeight.w500, color: KawaiiTheme.onAccent),
+            ),
+          ),
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('$queso$a'),
+              tween: Tween(begin: a ?? valor, end: valor),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: LinearProgressIndicator(
+                  value: v,
+                  minHeight: 14,
+                  color: resaltada ? kRosa : kRosaClaro,
+                  backgroundColor: const Color(0xFFF6EFE0),
                 ),
               ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: () => Navigator.pop(c),
-                icon: const Icon(Icons.check),
-                label: const Text('Listo'),
-              ),
-            ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+          SizedBox(
+            width: a == null ? 48 : 92,
+            child: Text(
+              a == null ? _pct(valor) : '${_pct(a)} → ${_pct(valor)}',
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 13, fontWeight: resaltada ? FontWeight.w800 : FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

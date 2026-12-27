@@ -10,7 +10,6 @@ import '../theme/kawaii_theme.dart';
 import '../state/app_state.dart';
 import '../state/orders_state.dart';
 import '../state/player_state.dart';
-import '../services/ml_service.dart';
 import '../utils/popup.dart';
 import '../utils/help_sheet.dart';
 import '../widgets/help_modal.dart';
@@ -58,6 +57,10 @@ class _Level1GameScreenState extends State<Level1GameScreen>
   // Timer por pedido: anima de 0→1 y dispara timeout.
   late final AnimationController _orderTimer; // 0→1
   final Duration orderDuration = const Duration(seconds: 12);
+
+  // Lo medido en esta partida: tiempo de cada pedido y quesos servidos.
+  final List<int> _tiemposMs = [];
+  final Map<String, int> _servidos = {};
 
   @override
   void initState() {
@@ -264,6 +267,10 @@ class _Level1GameScreenState extends State<Level1GameScreen>
     if (currentOrder == null) return;
     final orderNow = currentOrder!;
     final isCorrect = (chosen == orderNow);
+    if (_orderStart != null) {
+      _tiemposMs.add(DateTime.now().difference(_orderStart!).inMilliseconds);
+    }
+    _servidos.update(chosen, (v) => v + 1, ifAbsent: () => 1);
 
     setState(() {
       if (isCorrect) {
@@ -311,27 +318,6 @@ class _Level1GameScreenState extends State<Level1GameScreen>
 
     
 
-    // Aprendizaje online (Nivel 4): registrar evento y actualizar modelo.
-    try {
-      final elapsedMs = _orderStart == null
-          ? 0.0
-          : DateTime.now().difference(_orderStart!).inMilliseconds.toDouble();
-      final inv = app.inventory.values.toList();
-      final avgStock = inv.isEmpty
-          ? 0.0
-          : inv.map((e) => e.stock).fold<int>(0, (a, b) => a + b) /
-              inv.length;
-      MlService.instance.learn(
-        streak: streak,
-        avgMs: elapsedMs,
-        hour: DateTime.now().hour,
-        stock: avgStock.toDouble(),
-        cheeseShown: chosen,
-        converted: isCorrect ? 1 : 0,
-        wastePenalty: !isCorrect,
-      );
-    } catch (_) {}
-
     // contadores de progreso
     _orderCount++;
     if (isCorrect) {
@@ -359,15 +345,11 @@ class _Level1GameScreenState extends State<Level1GameScreen>
       app.markLevel1Cleared();
     }
     // Persiste estadisticas de la sesion en el historial del jugador
-    final allTimes = [...app.tiemposA, ...app.tiemposB];
-    final avgMs = allTimes.isEmpty
-        ? 6000.0
-        : allTimes.reduce((a, b) => a + b) / allTimes.length;
     context.read<PlayerState>().recordGameSession(
       sessionScore: _hits,
       sessionOrders: _orderCount,
-      cheeseMap: Map<String, int>.from(app.servedByCheese),
-      sessionAvgMs: avgMs,
+      cheeseMap: Map<String, int>.of(_servidos),
+      tiemposMs: _tiemposMs,
       sessionStreak: streak,
     );
     final total = _orderCount == 0 ? 1 : _orderCount;
@@ -439,6 +421,8 @@ class _Level1GameScreenState extends State<Level1GameScreen>
     setState(() {
       score = 0;
       streak = 0;
+      _tiemposMs.clear();
+      _servidos.clear();
       _orderCount = 0;
       _hits = 0;
       _miss = 0;

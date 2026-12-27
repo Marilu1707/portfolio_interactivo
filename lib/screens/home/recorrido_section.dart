@@ -192,7 +192,10 @@ class LoQueSeDeVos extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Borrar tus datos?'),
-        content: const Text('Se borran tu nombre, tus puntos y tu recorrido de este navegador. No se puede deshacer.'),
+        content: const Text(
+          'Se borran tu nombre, tus puntos y tu recorrido de este navegador. No se puede deshacer. '
+          'Los quesos de la parada 4 quedan: no guardamos cuáles son tuyos.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Borrar')),
@@ -207,14 +210,15 @@ class LoQueSeDeVos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<PlayerState>();
-    final jugo = p.totalOrders > 0;
     final datos = [
       ('Tu nombre', p.hasPlayer ? p.playerName : 'No me lo dijiste'),
       ('Pedidos que atendiste', '${p.totalOrders}'),
       ('Tu queso más servido', p.topCheese ?? 'Todavía no jugaste'),
       (
         'Tu tiempo por pedido',
-        jugo ? '${(p.avgResponseMs / 1000).toStringAsFixed(1).replaceAll('.', ',')} s' : 'Todavía no jugaste',
+        p.avgResponseMs > 0
+            ? '${(p.avgResponseMs / 1000).toStringAsFixed(1).replaceAll('.', ',')} s'
+            : 'Todavía no jugaste',
       ),
       ('Paradas visitadas', '${p.visitadas.length} de ${kRecorrido.length}'),
     ];
@@ -226,7 +230,9 @@ class LoQueSeDeVos extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: KawaiiTheme.onAccent),
         ),
         const SizedBox(height: 4),
-        const Text('Se guarda solo en este navegador, para que los gráficos tengan con qué trabajar.'),
+        const Text(
+          'Se guarda solo en este navegador. Los quesos que elegís en la parada 4 se suman aparte, sin tu nombre.',
+        ),
         const SizedBox(height: 14),
         Wrap(
           spacing: 28,

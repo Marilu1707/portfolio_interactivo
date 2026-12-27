@@ -1,0 +1,58 @@
+// Lo que el ratoncito aprendió de todas las personas que visitan la página.
+// Se guarda solo la situación y el queso elegido: nada que identifique a nadie.
+import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { aprender, respuestasValidas, vacio } from './_modelo.mjs';
+
+const RUTA = `${process.env.VERCEL_ENV ?? 'local'}/modelo-quesos.json`;
+
+async function leer() {
+  const r = await get(RUTA, { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200) return { modelo: vacio(), etag: null };
+  return { modelo: await new Response(r.stream).json(), etag: r.blob.etag };
+}
+
+const responder = (cuerpo, estado = 200, cache = 'no-store') =>
+  Response.json(cuerpo, { status: estado, headers: { 'Cache-Control': cache } });
+
+export async function GET() {
+  try {
+    return responder((await leer()).modelo, 200, 'public, max-age=0, s-maxage=15, stale-while-revalidate=60');
+  } catch (e) {
+    console.error('leer', e);
+    return responder({ error: 'sin_almacenamiento' }, 503);
+  }
+}
+
+export async function POST(request) {
+  if (request.headers.get('sec-fetch-site') !== 'same-origin') return responder({ error: 'origen' }, 403);
+  let respuestas;
+  try {
+    respuestas = JSON.parse((await request.text()).slice(0, 1000)).respuestas;
+  } catch {
+    return responder({ error: 'formato' }, 400);
+  }
+  if (!respuestasValidas(respuestas)) return responder({ error: 'formato' }, 400);
+
+  // Si dos personas contestan a la vez, la segunda vuelve a leer y suma lo suyo.
+  for (let intento = 0; intento < 6; intento++) {
+    try {
+      const { modelo, etag } = await leer();
+      for (const [plan, compania, queso] of respuestas) aprender(modelo, plan, compania, queso);
+      await put(RUTA, JSON.stringify(modelo), {
+        access: 'private',
+        addRandomSuffix: false,
+        contentType: 'application/json',
+        ...(etag ? { allowOverwrite: true, ifMatch: etag } : { allowOverwrite: false }),
+      });
+      return responder(modelo);
+    } catch (e) {
+      const choque = e instanceof BlobPreconditionFailedError || /already exists/i.test(e?.message ?? '');
+      if (!choque) {
+        console.error('guardar', e);
+        return responder({ error: 'sin_almacenamiento' }, 503);
+      }
+      await new Promise((r) => setTimeout(r, 60 + Math.random() * 200 * (intento + 1)));
+    }
+  }
+  return responder({ error: 'ocupado' }, 503);
+}

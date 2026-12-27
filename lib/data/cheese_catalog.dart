@@ -14,7 +14,7 @@ const List<Cheese> kCheeses = [
   Cheese('provolone', 'Provolone', 'Italia'),
   Cheese('gouda', 'Gouda', 'Países Bajos'),
   Cheese('brie', 'Brie', 'Francia'),
-  Cheese('Parmesano', 'Parmesano', 'Francia'),
+  Cheese('Parmesano', 'Parmesano', 'Italia'),
 ];
 
 // IDs permitidos
@@ -32,12 +32,11 @@ String normalizeCheese(String raw) {
   final r = raw.trim().toLowerCase();
   if (r.startsWith('moza') || r.contains('mozza') || r.contains('muzz')) return 'mozzarella';
   if (r.startsWith('ched')) return 'cheddar';
-  if (r.startsWith('parme') || r.contains('parmig') || r.contains('provo')) {
-    return 'provolone';
-  }
+  if (r.startsWith('parme') || r.contains('parmig')) return 'Parmesano';
+  if (r.contains('provo')) return 'provolone';
   if (r.startsWith('gouda')) return 'gouda';
   if (r.startsWith('brie')) return 'brie';
-  if (r.contains('blue') || r.contains('Parmesano') || r.contains('roquefort') || r.contains('gorgonzola')) {
+  if (r.contains('blue') || r.contains('roquefort') || r.contains('gorgonzola')) {
     return 'Parmesano';
   }
   return '';

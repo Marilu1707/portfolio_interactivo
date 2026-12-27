@@ -22,7 +22,7 @@ Un ratoncito animado recibe a la persona, explica qué hace la página y qué da
 
 - **Paradas 1 a 6:** trabajan con los datos que genera la propia partida.
 - **Paradas 7 a 9:** trabajan con datos reales, de los proyectos de Data Science II y III.
-- **Privacidad:** el nombre, los puntos, los pedidos y las paradas visitadas quedan en el navegador. La home los muestra y permite borrarlos.
+- **Privacidad:** el nombre, los puntos, los pedidos y las paradas visitadas quedan en el navegador. La home los muestra y permite borrarlos. Los quesos elegidos en la parada 4 se comparten sin nombre ni identificador.
 
 ---
 
@@ -33,7 +33,7 @@ Un ratoncito animado recibe a la persona, explica qué hace la página y qué da
 | 🎮 **Nido Mozzarella** | Juego de 60s: atendé pedidos de quesos, sumá puntos y generá datos para análisis |
 | 📊 **EDA Interactiva** | Gráficos de barras, donuts, rankings + estadísticas descriptivas (media, mediana, CV%) |
 | 📦 **Inventario** | Control de stock con semáforos visuales (🟢 ok · 🟡 bajo · 🔴 crítico) |
-| 🤖 **Predicción ML** | Regresión logística online (SGD + L2) — aprende en vivo y explica cada predicción con pesos reales |
+| 🤖 **Adiviná el futuro** | El ratoncito apuesta qué queso vas a elegir y aprende de la respuesta. El modelo es uno solo, compartido entre todas las visitas |
 | 🧪 **A/B Testing** | Z-test de dos proporciones con CI, Cohen's h, veredicto visual e interpretación contextual |
 | 📋 **Dashboard** | KPIs, métricas ML, insights automáticos con evaluación de accuracy |
 | 📈 **Mercado del queso** | Producción real de quesos (INDEC) y pronóstico con su margen de error |
@@ -49,11 +49,7 @@ La home suma tres secciones con lo que vengo estudiando:
 - **Proyectos:** accesos directos a los repositorios principales.
   - [Nido Mozzarella · ML](https://github.com/Marilu1707/nido-mozzarella-data-science): pronóstico de la producción de quesos con APIs públicas, validación cruzada temporal, ensamble de modelos y SHAP.
   - [Diplomatura · entregas](https://github.com/Marilu1707/diplomatura-entregas): todas las entregas de la diplomatura, materia por materia.
-- **Diplomatura en Data Science (Coderhouse):** un proyecto por curso, cada uno con link a su entrega.
-  - Análisis y BI: Data Analytics, Excel, SQL, Power BI, Tableau y Looker Studio.
-  - Data Science: Data Science I, II y III, y Python.
-  - IA: IA Generación de Prompts e Inteligencia Artificial.
-  - Gestión y comunicación: Metodologías Ágiles, Cultura Digital y Oratoria.
+- **Cursos con certificado (Coderhouse):** SQL, Metodologías Ágiles y Oratoria. Al tocar cada uno se abre el certificado.
 - **Facultad:** materias de Ingeniería en Inteligencia Artificial (UP) y de programación.
   - Sistemas Digitales I y Computación Aplicada.
   - Estructura y Algoritmos.
@@ -64,9 +60,10 @@ La home suma tres secciones con lo que vengo estudiando:
 
 | Concepto | Implementación |
 |----------|---------------|
-| **Regresión Logística** | SGD online con regularización L2, 14 features, learning rate 0.05 |
-| **Feature Engineering** | Log transforms, encoding cíclico (sin/cos hora), one-hot quesos, normalización |
-| **Explainabilidad** | Contribuciones reales w[i]*x[i] por feature — no hardcoded |
+| **Regresión logística multiclase** | Softmax con SGD online y L2: 6 quesos según qué se come y con quién. Las mismas cuentas en Dart (navegador) y JavaScript (servidor) |
+| **Aprendizaje compartido** | `api/quesos.mjs` en Vercel Functions, con el modelo guardado en Vercel Blob. Solo guarda la situación y el queso elegido |
+| **Evaluación** | Cada apuesta se hace antes de ver la respuesta; la curva compara contra elegir al azar |
+| **Explicabilidad** | La página muestra los puntajes que suma cada predicción y de cuántas respuestas salen |
 | **Estadísticas Descriptivas** | Media, mediana, desviación estándar, coeficiente de variación |
 | **A/B Testing** | Z-test dos proporciones, p-value, intervalos de confianza, Cohen's h |
 | **NLP en el navegador** | TF-IDF + regresión logística entrenados en scikit-learn y ejecutados en Dart, con las palabras que más pesaron |

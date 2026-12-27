@@ -39,9 +39,9 @@ const kRecorrido = [
   ParadaRecorrido(
     '/level4',
     'Adiviná el futuro',
-    'Un modelo aprende de cómo jugás y predice si vas a acertar.',
+    'El ratoncito apuesta qué queso vas a elegir y aprende de tu respuesta.',
     'Machine Learning',
-    'Los pedidos de tus partidas.',
+    'lo que eligió cada persona que entró, sin saber quién fue.',
     Outfit.mago,
   ),
   ParadaRecorrido(

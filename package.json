@@ -3,5 +3,8 @@
   "private": true,
   "scripts": {
     "build": "flutter build web --release"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
   }
 }

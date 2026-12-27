@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_portfolio/ml/clasificador_resenas.dart';
+import 'package:flutter_portfolio/ml/modelo_quesos.dart';
 import 'package:flutter_portfolio/ml/red_digitos.dart';
+import 'package:flutter_portfolio/data/cheese_catalog.dart';
 import 'package:flutter_portfolio/screens/home/home_screen.dart';
 import 'package:flutter_portfolio/state/player_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,5 +72,25 @@ void main() {
       ]),
       isNull,
     );
+  });
+
+  test('El modelo de quesos aprende igual que el del servidor', () {
+    final d = _json('test/fixtures/quesos_prueba.json');
+    final m = ModeloQuesos.vacio();
+    expect(m.probabilidades(0, 0), everyElement(closeTo(1 / 6, 1e-12)));
+    for (final r in d['respuestas'] as List) {
+      m.aprender(r[0] as int, r[1] as int, r[2] as int);
+    }
+    final p = m.probabilidades(2, 1);
+    for (var i = 0; i < p.length; i++) {
+      expect(p[i], closeTo((d['esperado'][i] as num).toDouble(), 1e-9));
+    }
+    expect(m.curva, (d['curva'] as List).map((v) => (v as num).toDouble()).toList());
+  });
+
+  test('Cada queso conserva su nombre', () {
+    for (final q in kCheeses) {
+      expect(cheeseById(normalizeCheese(q.nombre))?.nombre, q.nombre);
+    }
   });
 }

@@ -24,11 +24,12 @@ class _GuiaRatonState extends State<GuiaRaton> {
         'Es el portfolio de Marilu disfrazado de quesería. En vez de contarte qué es Data Science, te lo hace jugar: '
         'atendés pedidos y después ves qué se puede descubrir con esos datos.',
     '¿Cómo funciona?':
-        'Son 9 paradas. En las primeras 6 los datos salen de tu partida. En las últimas 3 son reales: '
-        'producción de queso, reseñas de clientes y números escritos a mano. Cada parada me regala un outfit.',
+        'Son 9 paradas. En las primeras 6 los datos los generás vos, y en la 4 aprendo de todas las personas que entran. '
+        'Las últimas 3 usan datos reales: producción de queso, reseñas de clientes y números escritos a mano. Cada parada me regala un outfit.',
     '¿Qué datos guarda?':
         'Tu nombre (si me lo decís), tus puntos, los pedidos que atendiste, tus tiempos y las paradas que visitaste. '
-        'Quedan en este navegador: la página no los manda a ningún lado. Lo que escribas o dibujes para probar los modelos no se guarda.',
+        'Todo eso queda en este navegador. Lo único que se comparte es qué queso elegís cuando intento adivinarte, sin nombre ni nada que diga quién fuiste. '
+        'Lo que escribas o dibujes para probar los otros modelos no se guarda.',
     '¿Quién es Marilu?':
         'María Luján Massironi estudia Ingeniería en Inteligencia Artificial y analiza datos con Python, SQL y Power BI. '
         'Más abajo están sus proyectos y su CV.',

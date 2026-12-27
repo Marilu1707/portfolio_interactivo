@@ -26,83 +26,16 @@ class HomeScreen extends StatelessWidget {
 
   static String _entrega(String carpeta) => '$entregasUrl/tree/master/$carpeta';
 
-  /// Cursos de la diplomatura en Data Science (Coderhouse) con el proyecto de cada uno.
+  /// Cursos terminados, con su certificado (en web/certificados) y la entrega final.
   static final List<_Curso> _cursos = [
-    _Curso(
-      'Data Science III',
-      'Qué dicen los clientes de la pizza y el queso: 6.379 reseñas y una red neuronal',
-      'spaCy · TF-IDF · RoBERTuito · Keras',
-      _entrega('data-science-iii'),
-    ),
-    _Curso(
-      'Data Science II',
-      'Pronóstico de la producción de quesos con APIs públicas, ML y SHAP',
-      'Python · scikit-learn · XGBoost · SHAP',
-      nidoDsUrl,
-    ),
-    _Curso(
-      'Data Science I',
-      'Respuesta a campañas de marketing de 2.240 clientes: EDA y modelado',
-      'Python · pandas · scikit-learn',
-      _entrega('data-science-i'),
-    ),
-    _Curso(
-      'Python',
-      'Nido Mozzarella: app web con blog, inventario y pedidos',
-      'Python · Django',
-      'https://github.com/Marilu1707/playground_massironi',
-    ),
-    _Curso(
-      'Data Analytics',
-      'Oferta de autos usados de La Feria del Automóvil',
-      'Excel · draw.io · Power BI',
-      _entrega('data-analytics'),
-    ),
-    _Curso(
-      'SQL',
-      'Base de datos del inventario de vehículos con vistas, funciones, SP y triggers',
-      'MySQL 8 · esquema estrella',
-      _entrega('sql'),
-    ),
-    _Curso('Power BI', 'Dashboard de inventario y precios', 'Power BI · DAX · Power Query', _entrega('power-bi')),
-    _Curso('Tableau', 'Visualización de autos, vendedores y ventas', 'Tableau', _entrega('tableau')),
-    _Curso(
-      'Looker Studio',
-      'Performance comercial digital del sitio de la feria',
-      'Looker Studio · Google Analytics 4',
-      _entrega('looker-studio'),
-    ),
-    _Curso('Excel', 'Dashboard interactivo de publicaciones de autos', 'Excel · Power Query', _entrega('excel')),
-    _Curso(
-      'IA: Generación de Prompts',
-      'Generación inteligente de leads para la feria',
-      'Prompt engineering · Jupyter',
-      _entrega('generacion-de-prompts'),
-    ),
-    _Curso(
-      'Inteligencia Artificial',
-      'Pipeline de contenido con IA generativa: texto, imagen, audio y video',
-      'IA generativa',
-      _entrega('inteligencia-artificial'),
-    ),
+    _Curso('SQL', '44 horas · diciembre de 2026', 'Certificado_SQL.pdf', _entrega('sql')),
     _Curso(
       'Metodologías Ágiles',
-      'Plataforma de captación de leads gestionada con Scrum',
-      'Scrum',
+      '16 horas · diciembre de 2026',
+      'Certificado_Metodologias_Agiles.pdf',
       _entrega('metodologias-agiles'),
     ),
-    _Curso(
-      'Cultura Digital',
-      'Feria Auto Leads: idea de negocio digital',
-      'Estrategia digital',
-      _entrega('cultura-digital'),
-    ),
-    _Curso(
-      'Oratoria',
-      'Discurso argumentativo con estructura Minto/SCQR y protocolo de regulación',
-      'Canva · storytelling',
-      'https://canva.link/klc03cz9of7dmj3',
-    ),
+    _Curso('Oratoria', '6 horas · noviembre de 2026', 'Certificado_Oratoria.pdf', 'https://canva.link/klc03cz9of7dmj3'),
   ];
 
   static Future<void> _open(String url) async {
@@ -304,8 +237,14 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        // Diplomatura: un curso por fila
-                        _DiplomaturaCard(cursos: _cursos, isMobile: isMobile, abrir: _open),
+                        const _H3('Cursos con certificado · Coderhouse'),
+                        const SizedBox(height: 4),
+                        const Text('Tocá un curso para abrir su certificado.'),
+                        const SizedBox(height: 10),
+                        Grilla(
+                          anchoMinimo: 260,
+                          children: [for (final c in _cursos) _CursoCard(curso: c, abrir: _open)],
+                        ),
                         const SizedBox(height: 24),
 
                         // Materias de la facultad
@@ -466,54 +405,10 @@ class HomeScreen extends StatelessWidget {
 
 class _Curso {
   final String nombre;
-  final String proyecto;
-  final String herramientas;
-  final String url;
-  const _Curso(this.nombre, this.proyecto, this.herramientas, this.url);
-}
-
-class _CursoRow extends StatelessWidget {
-  final _Curso curso;
-  final bool isMobile;
-  final VoidCallback onTap;
-  const _CursoRow({required this.curso, required this.isMobile, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    const nombreStyle = TextStyle(fontWeight: FontWeight.w800, color: HomeScreen.onAccent);
-    final herramientas = Text(
-      curso.herramientas,
-      style: TextStyle(fontSize: 12, color: HomeScreen.onAccent.withValues(alpha: 0.75)),
-    );
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: isMobile
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(curso.nombre, style: nombreStyle),
-                  const SizedBox(height: 2),
-                  Text(curso.proyecto),
-                  const SizedBox(height: 2),
-                  herramientas,
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(width: 200, child: Text(curso.nombre, style: nombreStyle)),
-                  Expanded(child: Text(curso.proyecto)),
-                  const SizedBox(width: 12),
-                  SizedBox(width: 230, child: herramientas),
-                  const Icon(Icons.open_in_new_rounded, size: 18, color: HomeScreen.onAccent),
-                ],
-              ),
-      ),
-    );
-  }
+  final String detalle;
+  final String certificado;
+  final String entrega;
+  const _Curso(this.nombre, this.detalle, this.certificado, this.entrega);
 }
 
 class _Materia extends StatelessWidget {
@@ -558,46 +453,54 @@ class _HomeCard extends StatelessWidget {
   }
 }
 
-/// Los cursos de la diplomatura: muestra los primeros y despliega el resto.
-class _DiplomaturaCard extends StatefulWidget {
-  final List<_Curso> cursos;
-  final bool isMobile;
+/// Cursos terminados: al tocar la tarjeta se abre el certificado.
+class _CursoCard extends StatelessWidget {
+  final _Curso curso;
   final ValueChanged<String> abrir;
-  const _DiplomaturaCard({required this.cursos, required this.isMobile, required this.abrir});
-
-  @override
-  State<_DiplomaturaCard> createState() => _DiplomaturaCardState();
-}
-
-class _DiplomaturaCardState extends State<_DiplomaturaCard> {
-  bool _todos = false;
+  const _CursoCard({required this.curso, required this.abrir});
 
   @override
   Widget build(BuildContext context) {
-    final lista = _todos ? widget.cursos : widget.cursos.take(5).toList();
-    return _HomeCard(
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        alignment: Alignment.topCenter,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _H3('Diplomatura en Data Science · Coderhouse'),
-            const SizedBox(height: 4),
-            const Text('Un proyecto por curso. Tocá cualquiera para ver la entrega.'),
-            const SizedBox(height: 12),
-            for (final c in lista) ...[
-              _CursoRow(curso: c, isMobile: widget.isMobile, onTap: () => widget.abrir(c.url)),
-              const Divider(height: 1),
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFFEFE3CC), width: 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => abrir(Uri.base.resolve('/certificados/${curso.certificado}').toString()),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.workspace_premium_rounded, color: Color(0xFFC2185B), size: 30),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      curso.nombre,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: HomeScreen.onAccent),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(curso.detalle),
+              const SizedBox(height: 8),
+              const Text(
+                'Ver certificado',
+                style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFC2185B)),
+              ),
+              TextButton(
+                onPressed: () => abrir(curso.entrega),
+                style: TextButton.styleFrom(foregroundColor: HomeScreen.onAccent, padding: EdgeInsets.zero),
+                child: const Text('Ver mi entrega'),
+              ),
             ],
-            const SizedBox(height: 6),
-            TextButton.icon(
-              onPressed: () => setState(() => _todos = !_todos),
-              style: TextButton.styleFrom(foregroundColor: HomeScreen.onAccent),
-              icon: Icon(_todos ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-              label: Text(_todos ? 'Ver menos' : 'Ver los ${widget.cursos.length} cursos'),
-            ),
-          ],
+          ),
         ),
       ),
     );
