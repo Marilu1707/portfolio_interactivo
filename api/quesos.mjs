@@ -16,7 +16,7 @@ const responder = (cuerpo, estado = 200, cache = 'no-store') =>
 
 export async function GET() {
   try {
-    return responder((await leer()).modelo, 200, 'public, max-age=0, s-maxage=15, stale-while-revalidate=60');
+    return responder((await leer()).modelo, 200, 'public, max-age=0, s-maxage=3');
   } catch (e) {
     console.error('leer', e);
     return responder({ error: 'sin_almacenamiento' }, 503);
@@ -33,8 +33,8 @@ export async function POST(request) {
   }
   if (!respuestasValidas(respuestas)) return responder({ error: 'formato' }, 400);
 
-  // Si dos personas contestan a la vez, la segunda vuelve a leer y suma lo suyo.
-  for (let intento = 0; intento < 6; intento++) {
+  let ultimo;
+  for (let intento = 0; intento < 8; intento++) {
     try {
       const { modelo, etag } = await leer();
       for (const [plan, compania, queso] of respuestas) aprender(modelo, plan, compania, queso);
@@ -46,13 +46,12 @@ export async function POST(request) {
       });
       return responder(modelo);
     } catch (e) {
-      const choque = e instanceof BlobPreconditionFailedError || /already exists/i.test(e?.message ?? '');
-      if (!choque) {
-        console.error('guardar', e);
-        return responder({ error: 'sin_almacenamiento' }, 503);
-      }
-      await new Promise((r) => setTimeout(r, 60 + Math.random() * 200 * (intento + 1)));
+      // Si otra persona guardó en el medio, vuelve a leer y prueba de nuevo.
+      ultimo = e;
+      if (!(e instanceof BlobPreconditionFailedError)) console.warn('reintento', e?.name, e?.message);
+      await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (intento + 1)));
     }
   }
+  console.error('guardar', ultimo);
   return responder({ error: 'ocupado' }, 503);
 }

@@ -325,10 +325,7 @@ class _Level4MlPredictionScreenState extends State<Level4MlPredictionScreen> {
         children: [
           Destacados([
             ('${m.n}', m.n == 1 ? 'respuesta aprendida' : 'respuestas aprendidas'),
-            (
-              m.ultimos.isEmpty ? '–' : _pct(m.aciertos),
-              'de aciertos en las últimas ${math.max(1, m.ultimos.length)} apuestas',
-            ),
+            (m.ultimos.isEmpty ? '–' : _pct(m.aciertos), m.ultimos.isEmpty ? 'de aciertos: todavía no aposté' : 'de aciertos en las últimas ${m.ultimos.length} apuestas'),
             ('17%', 'acertaría alguien que elige al azar'),
           ]),
           const SizedBox(height: 16),
